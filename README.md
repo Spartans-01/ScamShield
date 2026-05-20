@@ -74,8 +74,3 @@ ScamShield/
 
 MIT License - Copyright (c) 2026 Ladu244-ui
 
-Based on [AI Compliance Copilot](https://github.com/lennardgeissler/ai-compliance-copilot) by Lennard Geißler
-
-## Contributing
-
-Contributions welcome! Please open an issue first to discuss what you'd like to change.
