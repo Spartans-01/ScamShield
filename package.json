@@ -1,0 +1,51 @@
+{
+  "name": "scamshield",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Browser extension that detects and prevents sensitive data from being sent to external AI tools",
+  "license": "MIT",
+  "author": "Ladu244-ui",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ladu244-ui/ScamShield.git"
+  },
+  "homepage": "https://github.com/Ladu244-ui/ScamShield#readme",
+  "bugs": {
+    "url": "https://github.com/Ladu244-ui/ScamShield/issues"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "test": "turbo test",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css}": [
+      "prettier --write"
+    ]
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.2.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.5.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.8.2",
+    "turbo": "^2.9.6",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.58.1"
+  }
+}
