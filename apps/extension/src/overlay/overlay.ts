@@ -337,7 +337,7 @@ export function showOverlay(options: OverlayOptions): void {
 
       <div class="acc-overlay-footer">
         ${ICON_FOOTER}
-        AI Compliance Copilot
+        ScamShield
       </div>
 
     </div>`;

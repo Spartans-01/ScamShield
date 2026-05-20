@@ -74,7 +74,7 @@ export abstract class BaseAdapter implements SiteAdapter {
     document.addEventListener("click", this.boundClickHandler, { capture: true });
 
     console.debug(
-      "[AI Compliance Copilot] Hooks installed for adapter=%s input=%o sendBtn=%o",
+      "[ScamShield] Hooks installed for adapter=%s input=%o sendBtn=%o",
       this.id,
       this.findInputElement(),
       this.findSendButton(),
@@ -100,14 +100,14 @@ export abstract class BaseAdapter implements SiteAdapter {
 
     const input = this.findInputElement();
     if (!input) {
-      console.debug("[AI Compliance Copilot] Enter pressed but no input element found");
+      console.debug("[ScamShield] Enter pressed but no input element found");
       return;
     }
 
     const target = e.target as HTMLElement;
     if (!input.contains(target) && input !== target) {
       console.debug(
-        "[AI Compliance Copilot] Enter target not inside input. target=%o input=%o",
+        "[ScamShield] Enter target not inside input. target=%o input=%o",
         target,
         input,
       );
@@ -117,7 +117,7 @@ export abstract class BaseAdapter implements SiteAdapter {
     const text = this.extractText(input);
     if (!text.trim()) return;
 
-    console.debug("[AI Compliance Copilot] Intercepted Enter — checking %d chars", text.length);
+    console.debug("[ScamShield] Intercepted Enter — checking %d chars", text.length);
 
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -149,7 +149,7 @@ export abstract class BaseAdapter implements SiteAdapter {
 
     const input = this.findInputElement();
     if (!input) {
-      console.debug("[AI Compliance Copilot] Send clicked but no input element found");
+      console.debug("[ScamShield] Send clicked but no input element found");
       return;
     }
 
@@ -157,7 +157,7 @@ export abstract class BaseAdapter implements SiteAdapter {
     if (!text.trim()) return;
 
     console.debug(
-      "[AI Compliance Copilot] Intercepted Send click — checking %d chars",
+      "[ScamShield] Intercepted Send click — checking %d chars",
       text.length,
     );
 
@@ -183,7 +183,7 @@ export abstract class BaseAdapter implements SiteAdapter {
         onAllow();
       }
     } catch (err) {
-      console.error("[AI Compliance Copilot] Check failed:", err);
+      console.error("[ScamShield] Check failed:", err);
       // On error, allow the send to avoid blocking the user
       onAllow();
     } finally {

@@ -139,7 +139,7 @@ async function getConfig(): Promise<ExtensionConfig> {
     });
 
     if (!response.ok) {
-      console.warn("[AI Compliance Copilot] Failed to fetch config, using defaults");
+      console.warn("[ScamShield] Failed to fetch config, using defaults");
       return getDefaultConfig();
     }
 
@@ -173,7 +173,7 @@ async function sendUsageEvent(payload: Record<string, unknown>) {
       body: JSON.stringify({ ...payload, organizationId, userId }),
     });
   } catch {
-    console.warn("[AI Compliance Copilot] Failed to send usage event");
+    console.warn("[ScamShield] Failed to send usage event");
   }
 }
 
@@ -205,7 +205,7 @@ async function handleIncident(payload: Record<string, unknown>) {
       body: JSON.stringify({ ...payload, organizationId, userId, status: "open" }),
     });
   } catch {
-    console.warn("[AI Compliance Copilot] Failed to send incident");
+    console.warn("[ScamShield] Failed to send incident");
   }
 }
 
