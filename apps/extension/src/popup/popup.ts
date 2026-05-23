@@ -18,6 +18,9 @@ interface Detection {
   toolId: string;
   actionTaken: string;
   timestamp: string;
+  riskScore?: number;
+  riskLevel?: string;
+  matchCount?: number;
 }
 
 interface Stats {
@@ -194,6 +197,11 @@ function renderItem(d: Detection): string {
   const actionClass = actionBadgeClass(d.actionTaken);
   const actionLabel = actionText(d.actionTaken);
 
+  const riskBadgeHtml =
+    d.riskScore != null && d.riskLevel
+      ? `<span class="activity-risk activity-risk--${escHtml(d.riskLevel)}">${d.riskScore}/100</span>`
+      : "";
+
   return `
     <div class="activity-item">
       <div class="activity-dot ${dotClass}"></div>
@@ -201,6 +209,7 @@ function renderItem(d: Detection): string {
         <div class="activity-cats">${escHtml(cats)}</div>
         <div class="activity-meta">
           <span class="activity-action ${actionClass}">${actionLabel}</span>
+          ${riskBadgeHtml}
           ${escHtml(toolLabel)} · ${age}
         </div>
       </div>

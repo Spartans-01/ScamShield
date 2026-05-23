@@ -47,6 +47,12 @@ importers:
       '@scamshield/policy-engine':
         specifier: workspace:*
         version: link:../../packages/policy-engine
+      '@scamshield/replay-engine':
+        specifier: workspace:*
+        version: link:../../packages/replay-engine
+      '@scamshield/risk-engine':
+        specifier: workspace:*
+        version: link:../../packages/risk-engine
       '@scamshield/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -78,6 +84,26 @@ importers:
         version: 3.2.4(yaml@2.9.0)
 
   packages/policy-engine:
+    dependencies:
+      '@scamshield/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.4(yaml@2.9.0)
+
+  packages/replay-engine:
+    dependencies:
+      '@scamshield/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.4(yaml@2.9.0)
+
+  packages/risk-engine:
     dependencies:
       '@scamshield/shared-types':
         specifier: workspace:*

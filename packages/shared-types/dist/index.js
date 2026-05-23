@@ -1,5 +1,5 @@
 // ============================================================
-// AI Compliance Copilot — Shared Types
+// ScamShield — Shared Types
 // ============================================================
 export const SUPPORTED_TOOLS = [
     {

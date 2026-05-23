@@ -152,6 +152,10 @@
   "overlay_title_warning": { "message": "Sensitive data detected" },
   "overlay_risk_critical": { "message": "Critical risk" },
   "overlay_risk_high": { "message": "High risk" },
+  "overlay_risk_medium": { "message": "Medium risk" },
+  "overlay_risk_low": { "message": "Low risk" },
+  "overlay_risk_signals_label": { "message": "Risk signals" },
+  "overlay_risk_score_title": { "message": "Composite risk score" },
   "overlay_default_block_message": {
     "message": "This message contains restricted data and cannot be sent under your organisation's compliance policies."
   },

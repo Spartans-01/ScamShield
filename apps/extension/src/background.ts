@@ -1,4 +1,4 @@
-import type { ExtensionConfig, Prompt } from "@scamshield/shared-types";
+import type { ExtensionConfig, Prompt, ReplayRecord } from "@scamshield/shared-types";
 
 const API_BASE_URL = "http://localhost:3000/api/extension";
 
@@ -7,6 +7,7 @@ let configFetchedAt = 0;
 const CONFIG_TTL_MS = 5 * 60 * 1000;
 
 const MAX_RECENT = 12;
+const MAX_REPLAY = 50;
 
 /**
  * Background service worker.
@@ -50,6 +51,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       // Forward the prompt content to the active tab's content script.
       forwardToActiveTab(message.payload).then((result) => sendResponse(result));
       return true;
+
+    // ── Replay Engine ────────────────────────────────────────────────
+
+    case "REPLAY_RECORD":
+      saveReplayRecord(message.payload as ReplayRecord);
+      break;
+
+    case "GET_REPLAY_HISTORY":
+      getReplayHistory().then((records) => sendResponse({ records }));
+      return true;
+
+    case "CLEAR_REPLAY_HISTORY":
+      clearReplayHistory().then(() => sendResponse({ success: true }));
+      return true;
   }
 });
 
@@ -67,6 +82,9 @@ interface RecentDetection {
   toolId: string;
   actionTaken: string;
   timestamp: string;
+  riskScore?: number;
+  riskLevel?: string;
+  matchCount?: number;
 }
 
 async function getStats(): Promise<{ stats: SessionStats; recent: RecentDetection[] }> {
@@ -107,6 +125,8 @@ async function trackIncident(payload: Record<string, unknown>) {
     toolId: (payload.toolId as string) ?? "unknown",
     actionTaken: action,
     timestamp: (payload.timestamp as string) ?? new Date().toISOString(),
+    riskScore: payload.riskScore as number | undefined,
+    riskLevel: payload.riskLevel as string | undefined,
   };
 
   const updated = [entry, ...recentDetections].slice(0, MAX_RECENT);
@@ -266,4 +286,21 @@ function getDefaultConfig(): ExtensionConfig {
       enabledTools: ["chatgpt", "claude", "gemini", "perplexity"],
     },
   };
+}
+
+// ── Replay History ──────────────────────────────────────────────────────────
+
+async function saveReplayRecord(record: ReplayRecord): Promise<void> {
+  const { replayHistory = [] } = await chrome.storage.local.get("replayHistory");
+  const updated = [record, ...(replayHistory as ReplayRecord[])].slice(0, MAX_REPLAY);
+  await chrome.storage.local.set({ replayHistory: updated });
+}
+
+async function getReplayHistory(): Promise<ReplayRecord[]> {
+  const { replayHistory = [] } = await chrome.storage.local.get("replayHistory");
+  return replayHistory as ReplayRecord[];
+}
+
+async function clearReplayHistory(): Promise<void> {
+  await chrome.storage.local.set({ replayHistory: [] });
 }

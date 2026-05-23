@@ -154,6 +154,10 @@
   "overlay_title_warning": { "message": "Sensible Daten erkannt" },
   "overlay_risk_critical": { "message": "Kritisches Risiko" },
   "overlay_risk_high": { "message": "Hohes Risiko" },
+  "overlay_risk_medium": { "message": "Mittleres Risiko" },
+  "overlay_risk_low": { "message": "Niedriges Risiko" },
+  "overlay_risk_signals_label": { "message": "Risikosignale" },
+  "overlay_risk_score_title": { "message": "Zusammengesetzter Risikowert" },
   "overlay_default_block_message": {
     "message": "Diese Nachricht enthält gesperrte Daten und kann gemäß den Compliance-Richtlinien deiner Organisation nicht gesendet werden."
   },

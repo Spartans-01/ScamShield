@@ -38,6 +38,8 @@
   "dependencies": {
     "@scamshield/detection-engine": "workspace:*",
     "@scamshield/policy-engine": "workspace:*",
+    "@scamshield/risk-engine": "workspace:*",
+    "@scamshield/replay-engine": "workspace:*",
     "@scamshield/shared-types": "workspace:*"
   },
   "devDependencies": {

@@ -193,6 +193,64 @@ export interface ApiResponse<T = unknown> {
   error?: string;
 }
 
+// ── Risk Engine ──────────────────────────────────────────────────────────────
+
+export type RiskLevel = "low" | "medium" | "high" | "critical";
+
+/**
+ * A single factor that contributed to the composite risk score.
+ */
+export interface RiskSignal {
+  /** Machine-readable signal identifier. */
+  signal: string;
+  /** Points contributed by this signal to the total score. */
+  weight: number;
+  /** Human-readable explanation shown in the overlay / popup. */
+  description: string;
+}
+
+/**
+ * Output of the risk-engine's calculateRisk() function.
+ */
+export interface RiskResult {
+  /** Composite risk score 0–100. */
+  score: number;
+  /** Bucketed risk level derived from the score. */
+  level: RiskLevel;
+  /** Ordered list of signals that drove the score. */
+  signals: RiskSignal[];
+  /** Policy action recommended by the risk engine. */
+  recommendation: PolicyAction;
+}
+
+// ── Replay Engine ────────────────────────────────────────────────────────────
+
+/**
+ * A stored record of a single interception event, used for incident replay
+ * in the popup and demo-app.
+ *
+ * Sensitive text is intentionally NOT stored — only category metadata,
+ * risk scores, and the action taken.
+ */
+export interface ReplayRecord {
+  id: string;
+  timestamp: string;
+  toolId: string;
+  domain: string;
+  /** Categories detected in the intercepted message. */
+  categories: DetectionCategory[];
+  /** Number of distinct sensitive matches found. */
+  matchCount: number;
+  /** Length of the original message (for context — no raw text stored). */
+  originalTextLength: number;
+  /** Risk engine output. */
+  riskResult: RiskResult;
+  /** Policy engine output. */
+  policyResult: PolicyEvaluationResult;
+  /** The user's final decision. */
+  actionTaken: IncidentAction;
+}
+
 // --- Site Adapter ---
 
 export interface AdapterContext {

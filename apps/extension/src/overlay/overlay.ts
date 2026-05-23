@@ -1,4 +1,4 @@
-import type { PolicyAction, DetectionCategory, DetectionMatch } from "@scamshield/shared-types";
+import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSignal } from "@scamshield/shared-types";
 import { buildRedactedText } from "@scamshield/detection-engine";
 import { t } from "../i18n";
 
@@ -13,6 +13,12 @@ export interface OverlayOptions {
   matches?: DetectionMatch[];
   /** Visual theme to apply to the overlay card. Defaults to "dark". */
   theme?: "light" | "dark";
+  /** Composite risk score (0-100) from the risk engine. */
+  riskScore?: number;
+  /** Risk level bucket from the risk engine. */
+  riskLevel?: RiskLevel;
+  /** Individual risk signals for the expandable breakdown. */
+  riskSignals?: RiskSignal[];
   onContinue?: () => void;
   onGoBack?: () => void;
   /** Called with the (possibly user-edited) sanitised text when the user
@@ -178,6 +184,22 @@ let activeEscHandler: ((e: KeyboardEvent) => void) | null = null;
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 
+/** Human-readable risk level labels keyed by RiskLevel. */
+const RISK_LEVEL_I18N: Record<string, string> = {
+  critical: "overlay_risk_critical",
+  high: "overlay_risk_high",
+  medium: "overlay_risk_medium",
+  low: "overlay_risk_low",
+};
+
+/** Signal-type icons (inline SVG, 12×12). */
+const SIGNAL_ICONS: Record<string, string> = {
+  category_criticality: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  volume: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
+  category_correlation: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+  tool_risk: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+};
+
 export function showOverlay(options: OverlayOptions): void {
   removeOverlay();
 
@@ -185,10 +207,51 @@ export function showOverlay(options: OverlayOptions): void {
   const variant = isBlock ? "block" : "warn";
 
   const title = isBlock ? t("overlay_title_blocked") : t("overlay_title_warning");
-  const risk = isBlock ? t("overlay_risk_critical") : t("overlay_risk_high");
+
+  // Dynamic risk badge: prefer live risk-engine output over static i18n fallback
+  const riskLevelKey = options.riskLevel
+    ? (RISK_LEVEL_I18N[options.riskLevel] ?? "overlay_risk_critical")
+    : isBlock
+      ? "overlay_risk_critical"
+      : "overlay_risk_high";
+  const riskLevelLabel = t(riskLevelKey);
+  const risk =
+    options.riskScore != null
+      ? `${riskLevelLabel} · ${options.riskScore}/100`
+      : riskLevelLabel;
+
   const message =
     options.userMessage ??
     (isBlock ? t("overlay_default_block_message") : t("overlay_default_warn_message"));
+
+  // Risk signals section (collapsed, inside the "Why was this blocked?" panel)
+  const riskSignalsHtml =
+    options.riskSignals && options.riskSignals.length > 0
+      ? `
+    <div class="acc-overlay-risk-signals">
+      <div class="acc-overlay-risk-signals-label">${escapeHtml(t("overlay_risk_signals_label"))}</div>
+      ${options.riskSignals
+        .map((sig) => {
+          const icon = SIGNAL_ICONS[sig.signal] ?? SIGNAL_ICONS.category_criticality;
+          return `
+          <div class="acc-overlay-risk-signal-row">
+            <span class="acc-overlay-risk-signal-icon">${icon}</span>
+            <span class="acc-overlay-risk-signal-desc">${escapeHtml(sig.description)}</span>
+            <span class="acc-overlay-risk-signal-pts">+${sig.weight}</span>
+          </div>`;
+        })
+        .join("")}
+    </div>`
+      : "";
+
+  // Score bar (visual progress indicator)
+  const scoreBarHtml =
+    options.riskScore != null
+      ? `
+    <div class="acc-overlay-score-bar" title="${escapeHtml(t("overlay_risk_score_title"))}">
+      <div class="acc-overlay-score-bar-fill" style="width:${options.riskScore}%"></div>
+    </div>`
+      : "";
 
   // Category tags
   const categoryTags = options.categories
@@ -227,6 +290,7 @@ export function showOverlay(options: OverlayOptions): void {
             </div>`;
           })
           .join("")}
+        ${riskSignalsHtml}
         ${
           options.reasons.length
             ? `
@@ -239,6 +303,9 @@ export function showOverlay(options: OverlayOptions): void {
       </div>
     </div>`
     : "";
+
+  // Score bar (visual risk progress bar, always shown when score is available)
+  const scoreSectionHtml = scoreBarHtml;
 
   // Redaction preview (initially hidden, shown when user clicks "Text anonymisieren")
   const canRedact = !!options.originalText && !!options.matches?.length;
@@ -319,6 +386,7 @@ export function showOverlay(options: OverlayOptions): void {
       </div>
 
       <div class="acc-overlay-body">
+        ${scoreSectionHtml}
         ${
           categoryTags
             ? `

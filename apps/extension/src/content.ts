@@ -5,9 +5,12 @@ import type {
   ExtensionConfig,
   IncidentAction,
   SiteAdapter,
+  RiskResult,
 } from "@scamshield/shared-types";
 import { detect } from "@scamshield/detection-engine";
 import { evaluatePolicies } from "@scamshield/policy-engine";
+import { calculateRisk } from "@scamshield/risk-engine";
+import { createReplayRecord } from "@scamshield/replay-engine";
 import { getAdapterForUrl } from "./adapters";
 import { showOverlay } from "./overlay/overlay";
 
@@ -98,17 +101,24 @@ async function handleBeforeSend(
     return { allowed: true };
   }
 
+  // Run risk assessment (composite score with category weights, correlations,
+  // tool multiplier — more nuanced than the detection severity alone)
+  const riskResult: RiskResult = calculateRisk(detectionResult, toolId);
+
   // Run policy evaluation
   const policyResult = evaluatePolicies(detectionResult, config?.policies ?? [], toolId);
 
-  if (policyResult.finalAction === "allow") {
+  // Merge: use the stricter of policy action and risk recommendation
+  const finalAction = mergeActions(policyResult.finalAction, riskResult.recommendation);
+
+  if (finalAction === "allow") {
     return { allowed: true };
   }
 
   // Show overlay and wait for user decision
   return new Promise((resolve) => {
     showOverlay({
-      action: policyResult.finalAction,
+      action: finalAction,
       categories: detectionResult.categories,
       reasons: policyResult.reasons,
       userMessage: policyResult.userMessage,
@@ -116,6 +126,9 @@ async function handleBeforeSend(
       originalText: text,
       matches: detectionResult.matches,
       theme: currentTheme,
+      riskScore: riskResult.score,
+      riskLevel: riskResult.level,
+      riskSignals: riskResult.signals,
 
       onContinue: () => {
         reportIncident(
@@ -124,22 +137,42 @@ async function handleBeforeSend(
           detectionResult.categories,
           detectionResult.severityScore,
           policyResult.matchedPolicyIds,
+          riskResult,
+        );
+        storeReplayRecord(
+          toolId,
+          detectionResult.categories,
+          detectionResult.matches.length,
+          text.length,
+          riskResult,
+          policyResult,
+          "allow_after_warning",
         );
         resolve({ allowed: true, action: "warn", result: policyResult });
       },
 
       onGoBack: () => {
-        const action: IncidentAction = policyResult.finalAction === "block" ? "block" : "warn";
+        const action: IncidentAction = finalAction === "block" ? "block" : "warn";
         reportIncident(
           toolId,
           action,
           detectionResult.categories,
           detectionResult.severityScore,
           policyResult.matchedPolicyIds,
+          riskResult,
+        );
+        storeReplayRecord(
+          toolId,
+          detectionResult.categories,
+          detectionResult.matches.length,
+          text.length,
+          riskResult,
+          policyResult,
+          action,
         );
         resolve({
           allowed: false,
-          action: policyResult.finalAction,
+          action: finalAction,
           result: policyResult,
         });
       },
@@ -154,11 +187,30 @@ async function handleBeforeSend(
           detectionResult.categories,
           detectionResult.severityScore,
           policyResult.matchedPolicyIds,
+          riskResult,
         );
-        resolve({ allowed: true, action: policyResult.finalAction, result: policyResult });
+        storeReplayRecord(
+          toolId,
+          detectionResult.categories,
+          detectionResult.matches.length,
+          text.length,
+          riskResult,
+          policyResult,
+          "allow_after_warning",
+        );
+        resolve({ allowed: true, action: finalAction, result: policyResult });
       },
     });
   });
+}
+
+/**
+ * Returns the stricter of two policy actions (block > warn > allow).
+ */
+function mergeActions(a: PolicyAction, b: PolicyAction): PolicyAction {
+  if (a === "block" || b === "block") return "block";
+  if (a === "warn" || b === "warn") return "warn";
+  return "allow";
 }
 
 function reportUsageEvent(toolId: string, domain: string) {
@@ -174,12 +226,35 @@ function reportUsageEvent(toolId: string, domain: string) {
   });
 }
 
+function storeReplayRecord(
+  toolId: string,
+  categories: import("@scamshield/shared-types").DetectionCategory[],
+  matchCount: number,
+  originalTextLength: number,
+  riskResult: RiskResult,
+  policyResult: PolicyEvaluationResult,
+  actionTaken: IncidentAction,
+): void {
+  const record = createReplayRecord({
+    toolId,
+    domain: window.location.hostname,
+    categories,
+    matchCount,
+    originalTextLength,
+    riskResult,
+    policyResult,
+    actionTaken,
+  });
+  chrome.runtime.sendMessage({ type: "REPLAY_RECORD", payload: record });
+}
+
 function reportIncident(
   toolId: string,
   actionTaken: IncidentAction,
   categories: string[],
   severityScore: number,
   matchedPolicyIds: string[],
+  riskResult?: RiskResult,
 ) {
   chrome.runtime.sendMessage({
     type: "INCIDENT",
@@ -190,6 +265,8 @@ function reportIncident(
       categories,
       severityScore,
       matchedPolicyIds,
+      riskScore: riskResult?.score,
+      riskLevel: riskResult?.level,
       timestamp: new Date().toISOString(),
       clientVersion: CLIENT_VERSION,
       browser: navigator.userAgent,
