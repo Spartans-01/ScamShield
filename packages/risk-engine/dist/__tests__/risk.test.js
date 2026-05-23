@@ -49,7 +49,7 @@ describe("calculateRisk", () => {
         expect(signalTypes).toContain("category_criticality");
         expect(signalTypes).toContain("volume");
         expect(signalTypes).toContain("category_correlation");
-        expect(signalTypes).toContain("tool_risk");
+        expect(signalTypes).toContain("destination_risk");
     });
     it("score is capped at 100", () => {
         // Max-risk scenario
