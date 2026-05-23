@@ -177,5 +177,12 @@
   "overlay_btn_send_redacted": { "message": "Bereinigt senden" },
   "overlay_btn_back": { "message": "Zurück & Bearbeiten" },
   "overlay_btn_override_send": { "message": "Override & senden" },
-  "overlay_btn_send_anyway": { "message": "Trotzdem senden" }
+  "overlay_btn_send_anyway": { "message": "Trotzdem senden" },
+
+  "overlay_btn_leak_replay": { "message": "Leak Replay anzeigen" },
+  "overlay_lr_title": { "message": "Leak Replay" },
+  "overlay_lr_back": { "message": "Zurück" },
+  "overlay_lr_blocked_status": { "message": "Vor der Übertragung blockiert" },
+  "overlay_lr_what_exposed": { "message": "Was wäre übermittelt worden" },
+  "overlay_lr_privacy_note": { "message": "Rohdaten nur im Arbeitsspeicher sichtbar. Es wird nichts gespeichert oder gesendet." }
 }

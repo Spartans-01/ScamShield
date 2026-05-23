@@ -121,9 +121,9 @@ export function calculateRisk(detection: DetectionResult, toolId: string): RiskR
     const extra = Math.round(score * (multiplier - 1.0));
     if (extra > 0) {
       signals.push({
-        signal: "tool_risk",
+        signal: "destination_risk",
         weight: extra,
-        description: `Tool "${toolId}" has elevated data-governance risk (+${extra} pts)`,
+        description: `Destination "${toolId}" has an elevated organisational risk weight (+${extra} pts)`,
       });
       score = Math.round(score * multiplier);
     }

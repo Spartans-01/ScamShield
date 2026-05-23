@@ -251,6 +251,25 @@ export interface ReplayRecord {
   actionTaken: IncidentAction;
 }
 
+// ── Leak Replay Preview ──────────────────────────────────────────────────────
+
+/**
+ * A single masked item in the Leak Replay preview panel shown to the user
+ * immediately after interception.
+ *
+ * Raw text is NEVER stored — the masked value is generated in-memory and
+ * discarded once the overlay closes.
+ */
+export interface ReplayPreviewItem {
+  category: DetectionCategory;
+  /** Masked representation of the matched value (e.g. "sk_li**********9a"). */
+  maskedValue: string;
+  /** Human-readable exposure type (e.g. "Credential / API Key Exposure"). */
+  exposureType: string;
+  /** Potential consequence if this data had been transmitted. */
+  possibleImpact: string;
+}
+
 // --- Site Adapter ---
 
 export interface AdapterContext {

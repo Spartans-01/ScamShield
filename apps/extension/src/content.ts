@@ -10,7 +10,7 @@ import type {
 import { detect } from "@scamshield/detection-engine";
 import { evaluatePolicies } from "@scamshield/policy-engine";
 import { calculateRisk } from "@scamshield/risk-engine";
-import { createReplayRecord } from "@scamshield/replay-engine";
+import { createReplayRecord, buildLeakReplayPreview } from "@scamshield/replay-engine";
 import { getAdapterForUrl } from "./adapters";
 import { showOverlay } from "./overlay/overlay";
 
@@ -102,7 +102,7 @@ async function handleBeforeSend(
   }
 
   // Run risk assessment (composite score with category weights, correlations,
-  // tool multiplier — more nuanced than the detection severity alone)
+  // destination multiplier — more nuanced than detection severity alone)
   const riskResult: RiskResult = calculateRisk(detectionResult, toolId);
 
   // Run policy evaluation
@@ -110,6 +110,9 @@ async function handleBeforeSend(
 
   // Merge: use the stricter of policy action and risk recommendation
   const finalAction = mergeActions(policyResult.finalAction, riskResult.recommendation);
+
+  // Build Leak Replay preview — masked values only, never stored
+  const leakPreview = buildLeakReplayPreview(detectionResult.matches);
 
   if (finalAction === "allow") {
     return { allowed: true };
@@ -129,6 +132,7 @@ async function handleBeforeSend(
       riskScore: riskResult.score,
       riskLevel: riskResult.level,
       riskSignals: riskResult.signals,
+      leakPreview,
 
       onContinue: () => {
         reportIncident(

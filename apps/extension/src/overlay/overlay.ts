@@ -1,4 +1,4 @@
-import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSignal } from "@scamshield/shared-types";
+import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSignal, ReplayPreviewItem } from "@scamshield/shared-types";
 import { buildRedactedText } from "@scamshield/detection-engine";
 import { t } from "../i18n";
 
@@ -19,6 +19,8 @@ export interface OverlayOptions {
   riskLevel?: RiskLevel;
   /** Individual risk signals for the expandable breakdown. */
   riskSignals?: RiskSignal[];
+  /** Masked Leak Replay items built from live matches — never persisted. */
+  leakPreview?: ReplayPreviewItem[];
   onContinue?: () => void;
   onGoBack?: () => void;
   /** Called with the (possibly user-edited) sanitised text when the user
@@ -197,7 +199,7 @@ const SIGNAL_ICONS: Record<string, string> = {
   category_criticality: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
   volume: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
   category_correlation: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
-  tool_risk: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  destination_risk: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
 };
 
 export function showOverlay(options: OverlayOptions): void {
@@ -243,6 +245,54 @@ export function showOverlay(options: OverlayOptions): void {
         .join("")}
     </div>`
       : "";
+
+  // Leak Replay panel HTML — shown when user clicks "View Leak Replay"
+  const TOOL_DISPLAY: Record<string, string> = {
+    chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini",
+    "chatgpt-legacy": "ChatGPT", perplexity: "Perplexity",
+  };
+  const destinationLabel = TOOL_DISPLAY[options.categories.length ? "" : ""] ?? "AI Tool";
+  // We use a data attribute on the backdrop to hold toolId passed from content.ts
+  const leakReplayHtml = options.leakPreview && options.leakPreview.length > 0
+    ? `
+    <div class="acc-overlay-leak-replay" id="acc-leak-replay">
+      <div class="acc-overlay-lr-header">
+        <button class="acc-overlay-lr-back" id="acc-leak-replay-close" aria-label="${escapeHtml(t("overlay_lr_back"))}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          ${escapeHtml(t("overlay_lr_back"))}
+        </button>
+        <span class="acc-overlay-lr-title">${escapeHtml(t("overlay_lr_title"))}</span>
+      </div>
+
+      <div class="acc-overlay-lr-status">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        ${escapeHtml(t("overlay_lr_blocked_status"))}
+      </div>
+
+      <div class="acc-overlay-lr-items">
+        <div class="acc-overlay-lr-items-label">${escapeHtml(t("overlay_lr_what_exposed"))}</div>
+        ${options.leakPreview
+          .map((item) => {
+            const catIcon = CATEGORY_ICONS[item.category] ?? FALLBACK_ICON;
+            return `
+            <div class="acc-overlay-lr-item">
+              <div class="acc-overlay-lr-item-top">
+                <span class="acc-overlay-lr-item-icon">${catIcon}</span>
+                <span class="acc-overlay-lr-item-exposure">${escapeHtml(item.exposureType)}</span>
+                <code class="acc-overlay-lr-item-value">${escapeHtml(item.maskedValue)}</code>
+              </div>
+              <p class="acc-overlay-lr-item-impact">${escapeHtml(item.possibleImpact)}</p>
+            </div>`;
+          })
+          .join("")}
+      </div>
+
+      <div class="acc-overlay-lr-privacy">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        ${escapeHtml(t("overlay_lr_privacy_note"))}
+      </div>
+    </div>`
+    : "";
 
   // Score bar (visual progress indicator)
   const scoreBarHtml =
@@ -335,6 +385,13 @@ export function showOverlay(options: OverlayOptions): void {
     : "";
 
   // Action buttons — layout depends on mode and redaction availability
+  const leakReplayBtnHtml = options.leakPreview && options.leakPreview.length > 0
+    ? `<button class="acc-overlay-btn acc-overlay-btn--leak-replay" id="acc-overlay-leak-replay">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        ${escapeHtml(t("overlay_btn_leak_replay"))}
+      </button>`
+    : "";
+
   const actionsHtml = isBlock
     ? `
     ${redactBtnsHtml}
@@ -400,6 +457,7 @@ export function showOverlay(options: OverlayOptions): void {
       </div>
 
       <div class="acc-overlay-actions">
+        ${leakReplayBtnHtml}
         ${actionsHtml}
       </div>
 
@@ -407,6 +465,8 @@ export function showOverlay(options: OverlayOptions): void {
         ${ICON_FOOTER}
         ScamShield
       </div>
+
+      ${leakReplayHtml}
 
     </div>`;
 
@@ -465,6 +525,28 @@ export function showOverlay(options: OverlayOptions): void {
     if (e.target === backdrop) {
       removeOverlay();
       options.onGoBack?.();
+    }
+  });
+
+  // "View Leak Replay" — slide in the replay panel over the card
+  document.getElementById("acc-overlay-leak-replay")?.addEventListener("click", () => {
+    const panel = document.getElementById("acc-leak-replay");
+    const card = backdrop.querySelector(".acc-overlay-card") as HTMLElement | null;
+    if (panel && card) {
+      panel.classList.add("is-open");
+      card.setAttribute("data-leak-open", "true");
+      document.getElementById("acc-leak-replay-close")?.focus();
+    }
+  });
+
+  // Close Leak Replay panel
+  document.getElementById("acc-leak-replay-close")?.addEventListener("click", () => {
+    const panel = document.getElementById("acc-leak-replay");
+    const card = backdrop.querySelector(".acc-overlay-card") as HTMLElement | null;
+    if (panel && card) {
+      panel.classList.remove("is-open");
+      card.removeAttribute("data-leak-open");
+      (document.getElementById("acc-overlay-leak-replay") as HTMLElement | null)?.focus();
     }
   });
 

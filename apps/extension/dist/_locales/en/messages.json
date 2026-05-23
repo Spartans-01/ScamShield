@@ -175,5 +175,12 @@
   "overlay_btn_send_redacted": { "message": "Send cleaned" },
   "overlay_btn_back": { "message": "Back & edit" },
   "overlay_btn_override_send": { "message": "Override & send" },
-  "overlay_btn_send_anyway": { "message": "Send anyway" }
+  "overlay_btn_send_anyway": { "message": "Send anyway" },
+
+  "overlay_btn_leak_replay": { "message": "View Leak Replay" },
+  "overlay_lr_title": { "message": "Leak Replay" },
+  "overlay_lr_back": { "message": "Back" },
+  "overlay_lr_blocked_status": { "message": "Blocked before transmission" },
+  "overlay_lr_what_exposed": { "message": "What would have been exposed" },
+  "overlay_lr_privacy_note": { "message": "Raw values shown in memory only. Nothing is stored or sent." }
 }

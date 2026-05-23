@@ -7,3 +7,4 @@ export {
   clearReplayHistory,
 } from "./replay";
 export type { ReplayPersistenceAdapter } from "./replay";
+export { buildLeakReplayPreview } from "./preview";
