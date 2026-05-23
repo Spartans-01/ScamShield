@@ -1,6 +1,7 @@
 import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSignal, ReplayPreviewItem } from "@scamshield/shared-types";
 import { buildRedactedText } from "@scamshield/detection-engine";
 import { t } from "../i18n";
+import { showLeakReplayModal } from "./leak-replay-modal";
 
 export interface OverlayOptions {
   action: PolicyAction;
@@ -21,6 +22,12 @@ export interface OverlayOptions {
   riskSignals?: RiskSignal[];
   /** Masked Leak Replay items built from live matches — never persisted. */
   leakPreview?: ReplayPreviewItem[];
+  /**
+   * When false, the "Override & send" button is hidden and the block is
+   * enforced by policy (critical risk + high-value category).
+   * Defaults to true if not set.
+   */
+  allowOverride?: boolean;
   onContinue?: () => void;
   onGoBack?: () => void;
   /** Called with the (possibly user-edited) sanitised text when the user
@@ -247,53 +254,6 @@ export function showOverlay(options: OverlayOptions): void {
       : "";
 
   // Leak Replay panel HTML — shown when user clicks "View Leak Replay"
-  const TOOL_DISPLAY: Record<string, string> = {
-    chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini",
-    "chatgpt-legacy": "ChatGPT", perplexity: "Perplexity",
-  };
-  const destinationLabel = TOOL_DISPLAY[options.categories.length ? "" : ""] ?? "AI Tool";
-  // We use a data attribute on the backdrop to hold toolId passed from content.ts
-  const leakReplayHtml = options.leakPreview && options.leakPreview.length > 0
-    ? `
-    <div class="acc-overlay-leak-replay" id="acc-leak-replay">
-      <div class="acc-overlay-lr-header">
-        <button class="acc-overlay-lr-back" id="acc-leak-replay-close" aria-label="${escapeHtml(t("overlay_lr_back"))}">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          ${escapeHtml(t("overlay_lr_back"))}
-        </button>
-        <span class="acc-overlay-lr-title">${escapeHtml(t("overlay_lr_title"))}</span>
-      </div>
-
-      <div class="acc-overlay-lr-status">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        ${escapeHtml(t("overlay_lr_blocked_status"))}
-      </div>
-
-      <div class="acc-overlay-lr-items">
-        <div class="acc-overlay-lr-items-label">${escapeHtml(t("overlay_lr_what_exposed"))}</div>
-        ${options.leakPreview
-          .map((item) => {
-            const catIcon = CATEGORY_ICONS[item.category] ?? FALLBACK_ICON;
-            return `
-            <div class="acc-overlay-lr-item">
-              <div class="acc-overlay-lr-item-top">
-                <span class="acc-overlay-lr-item-icon">${catIcon}</span>
-                <span class="acc-overlay-lr-item-exposure">${escapeHtml(item.exposureType)}</span>
-                <code class="acc-overlay-lr-item-value">${escapeHtml(item.maskedValue)}</code>
-              </div>
-              <p class="acc-overlay-lr-item-impact">${escapeHtml(item.possibleImpact)}</p>
-            </div>`;
-          })
-          .join("")}
-      </div>
-
-      <div class="acc-overlay-lr-privacy">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        ${escapeHtml(t("overlay_lr_privacy_note"))}
-      </div>
-    </div>`
-    : "";
-
   // Score bar (visual progress indicator)
   const scoreBarHtml =
     options.riskScore != null
@@ -392,6 +352,8 @@ export function showOverlay(options: OverlayOptions): void {
       </button>`
     : "";
 
+  const canOverride = options.allowOverride !== false;
+
   const actionsHtml = isBlock
     ? `
     ${redactBtnsHtml}
@@ -399,9 +361,15 @@ export function showOverlay(options: OverlayOptions): void {
       <button class="acc-overlay-btn acc-overlay-btn--block" id="acc-overlay-back">
         ${escapeHtml(t("overlay_btn_back"))}
       </button>
-      <button class="acc-overlay-btn acc-overlay-btn--override" id="acc-overlay-continue">
-        ${escapeHtml(t("overlay_btn_override_send"))}
-      </button>
+      ${canOverride
+        ? `<button class="acc-overlay-btn acc-overlay-btn--override" id="acc-overlay-continue">
+             ${escapeHtml(t("overlay_btn_override_send"))}
+           </button>`
+        : `<div class="acc-overlay-block-only-notice">
+             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/></svg>
+             ${escapeHtml(t("overlay_block_only_notice"))}
+           </div>`
+      }
     </div>`
     : `
     ${redactBtnsHtml}
@@ -466,8 +434,6 @@ export function showOverlay(options: OverlayOptions): void {
         ScamShield
       </div>
 
-      ${leakReplayHtml}
-
     </div>`;
 
   document.body.appendChild(backdrop);
@@ -528,25 +494,10 @@ export function showOverlay(options: OverlayOptions): void {
     }
   });
 
-  // "View Leak Replay" — slide in the replay panel over the card
+  // "View Leak Replay" — open the standalone Leak Replay modal
   document.getElementById("acc-overlay-leak-replay")?.addEventListener("click", () => {
-    const panel = document.getElementById("acc-leak-replay");
-    const card = backdrop.querySelector(".acc-overlay-card") as HTMLElement | null;
-    if (panel && card) {
-      panel.classList.add("is-open");
-      card.setAttribute("data-leak-open", "true");
-      document.getElementById("acc-leak-replay-close")?.focus();
-    }
-  });
-
-  // Close Leak Replay panel
-  document.getElementById("acc-leak-replay-close")?.addEventListener("click", () => {
-    const panel = document.getElementById("acc-leak-replay");
-    const card = backdrop.querySelector(".acc-overlay-card") as HTMLElement | null;
-    if (panel && card) {
-      panel.classList.remove("is-open");
-      card.removeAttribute("data-leak-open");
-      (document.getElementById("acc-overlay-leak-replay") as HTMLElement | null)?.focus();
+    if (options.leakPreview?.length) {
+      showLeakReplayModal(options.leakPreview, options.theme);
     }
   });
 

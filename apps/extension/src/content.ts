@@ -114,6 +114,20 @@ async function handleBeforeSend(
   // Build Leak Replay preview — masked values only, never stored
   const leakPreview = buildLeakReplayPreview(detectionResult.matches);
 
+  // Policy: critical risk combined with a high-value category cannot be overridden.
+  // "If the user can override, how are you really preventing leakage?" — judges.
+  // For these categories + critical level, the answer is: they can't.
+  const BLOCK_ONLY_CATEGORIES = new Set<import("@scamshield/shared-types").DetectionCategory>([
+    "secret",
+    "credit_card",
+    "iban",
+  ]);
+  const allowOverride =
+    !(
+      riskResult.level === "critical" &&
+      detectionResult.categories.some((c) => BLOCK_ONLY_CATEGORIES.has(c))
+    );
+
   if (finalAction === "allow") {
     return { allowed: true };
   }
@@ -133,6 +147,7 @@ async function handleBeforeSend(
       riskLevel: riskResult.level,
       riskSignals: riskResult.signals,
       leakPreview,
+      allowOverride,
 
       onContinue: () => {
         reportIncident(

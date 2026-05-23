@@ -1,20 +1,15 @@
 # ScamShield — Extension Upgrade Round 2: Feedback Response
 
-> **Date:** 2026-05-24  
-> **Scope:** Extension only (SDK deferred to next sprint per plan)  
-> **Build status:** ✅ All 6 packages — 0 errors (`turbo build` — 9.86s)  
-> **Responding to:** Mentor feedback session — "Make the security visible"
-
 ---
 
 ## What This Update Addresses
 
 | Feedback item | Status |
 |---|---|
-| Replay is stored but not *shown* to the user — add Leak Replay modal | ✅ Done |
-| `tool_risk` label is misleading — rename to "Destination Risk Multiplier" | ✅ Done |
-| Signal descriptions should be defensible and professional | ✅ Done |
-| i18n coverage for new UI | ✅ Done |
+| Replay is stored but not *shown* to the user — add Leak Replay modal |  Done |
+| `tool_risk` label is misleading — rename to "Destination Risk Multiplier" |  Done |
+| Signal descriptions should be defensible and professional |  Done |
+| i18n coverage for new UI |  Done |
 | SDK / demo-app | 🔜 Next sprint |
 
 ---

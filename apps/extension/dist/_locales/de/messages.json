@@ -181,8 +181,10 @@
 
   "overlay_btn_leak_replay": { "message": "Leak Replay anzeigen" },
   "overlay_lr_title": { "message": "Leak Replay" },
+  "overlay_lr_subtitle": { "message": "Was übertragen worden wäre" },
   "overlay_lr_back": { "message": "Zurück" },
   "overlay_lr_blocked_status": { "message": "Vor der Übertragung blockiert" },
   "overlay_lr_what_exposed": { "message": "Was wäre übermittelt worden" },
-  "overlay_lr_privacy_note": { "message": "Rohdaten nur im Arbeitsspeicher sichtbar. Es wird nichts gespeichert oder gesendet." }
+  "overlay_lr_privacy_note": { "message": "Rohdaten nur im Arbeitsspeicher sichtbar. Es wird nichts gespeichert oder gesendet." },
+  "overlay_block_only_notice": { "message": "Richtlinie erzwungen — Überschreiben nicht erlaubt" }
 }

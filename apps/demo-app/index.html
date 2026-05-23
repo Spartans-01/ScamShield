@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ScamShield SDK — Live Demo</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- ── Header ── -->
+    <header class="demo-header">
+      <div class="demo-header-inner">
+        <div class="demo-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          ScamShield SDK
+        </div>
+        <span class="demo-badge">LIVE DEMO</span>
+      </div>
+      <p class="demo-tagline">
+        All detection runs <strong>client-side</strong>. Nothing is sent to a server.
+        Type in any field and watch the scanner respond in real time.
+      </p>
+    </header>
+
+    <!-- ── Tabs ── -->
+    <main class="demo-main">
+      <nav class="demo-tabs" role="tablist" aria-label="Demo scenarios">
+        <button class="demo-tab is-active" role="tab" aria-selected="true"
+          aria-controls="panel-safe" data-tab="safe">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Safe Input
+        </button>
+        <button class="demo-tab" role="tab" aria-selected="false"
+          aria-controls="panel-pii" data-tab="pii">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          PII Heavy
+        </button>
+        <button class="demo-tab" role="tab" aria-selected="false"
+          aria-controls="panel-secrets" data-tab="secrets">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0
+              0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+          </svg>
+          Developer Secrets
+        </button>
+      </nav>
+
+      <!-- ── Safe form panel ── -->
+      <div id="panel-safe" class="demo-panel is-active" role="tabpanel">
+        <div class="demo-panel-intro">
+          <h2>Safe Input</h2>
+          <p>Submit anything here — no PII, no credentials. Demonstrates that ScamShield
+          only fires when real sensitive data is present.</p>
+        </div>
+        <form id="form-safe" class="demo-form" novalidate>
+          <div class="demo-field">
+            <label for="safe-name">Full name</label>
+            <input type="text" id="safe-name" name="name"
+              placeholder="e.g. Thabo Nkosi" autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="safe-message">Message</label>
+            <textarea id="safe-message" name="message" rows="4"
+              placeholder="Ask anything — no personal data, no API keys…"></textarea>
+          </div>
+          <button type="submit" class="demo-btn demo-btn--primary">Submit safely</button>
+        </form>
+      </div>
+
+      <!-- ── PII-heavy form panel ── -->
+      <div id="panel-pii" class="demo-panel" role="tabpanel" hidden>
+        <div class="demo-panel-intro">
+          <h2>PII Heavy Form</h2>
+          <p>Pre-filled with personal data — name, email, phone, IBAN.
+          Demonstrates ScamShield catching multiple PII categories before submission.</p>
+        </div>
+        <form id="form-pii" class="demo-form" novalidate>
+          <div class="demo-field">
+            <label for="pii-name">Full name</label>
+            <input type="text" id="pii-name" name="name" value="Thabo Nkosi"
+              autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="pii-email">Email</label>
+            <input type="email" id="pii-email" name="email" value="thabo.nkosi@company.co.za"
+              autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="pii-phone">Phone</label>
+            <input type="text" id="pii-phone" name="phone" value="+27 82 123 4567"
+              autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="pii-iban">IBAN (for refund)</label>
+            <input type="text" id="pii-iban" name="iban" value="DE89 3704 0044 0532 0130 00"
+              autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="pii-message">Support message</label>
+            <textarea id="pii-message" name="message" rows="3">
+Please process the refund to my account — all details above are correct.</textarea>
+          </div>
+          <button type="submit" class="demo-btn demo-btn--danger">Submit (will be intercepted)</button>
+        </form>
+      </div>
+
+      <!-- ── Developer secrets panel ── -->
+      <div id="panel-secrets" class="demo-panel" role="tabpanel" hidden>
+        <div class="demo-panel-intro">
+          <h2>Developer Secrets</h2>
+          <p>Simulates a developer accidentally pasting credentials into an AI chat or
+          support form. ScamShield blocks this at critical risk — no override permitted.</p>
+        </div>
+        <form id="form-secrets" class="demo-form" novalidate>
+          <div class="demo-field">
+            <label for="sec-context">Bug description</label>
+            <textarea id="sec-context" name="context" rows="2"
+              placeholder="Describe the bug or question…">Getting a 401 on the Stripe webhook endpoint.</textarea>
+          </div>
+          <div class="demo-field">
+            <label for="sec-payload">Payload / env snippet</label>
+            <textarea id="sec-payload" name="payload" rows="6">STRIPE_SECRET_KEY=sk_live_51Jx9abcDEFGHIJKLMNOPQRSTUVWXYZ1234567890
+OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz1234567890ABCD
+DATABASE_URL=postgres://admin:S3cur3P@ssw0rd@db.prod.internal:5432/app</textarea>
+          </div>
+          <button type="submit" class="demo-btn demo-btn--danger">Submit (will be blocked — no override)</button>
+        </form>
+      </div>
+
+      <!-- ── Result panel ── -->
+      <div id="result-panel" class="demo-result-panel" hidden>
+        <div class="demo-result-header">
+          <span id="result-icon" aria-hidden="true"></span>
+          <h3 id="result-title"></h3>
+        </div>
+        <div id="result-body"></div>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

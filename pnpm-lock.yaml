@@ -39,6 +39,22 @@ importers:
         specifier: ^8.58.1
         version: 8.59.4(eslint@10.4.0)(typescript@5.9.3)
 
+  apps/demo-app:
+    dependencies:
+      '@scamshield/sdk-core':
+        specifier: workspace:*
+        version: link:../../packages/sdk-core
+      '@scamshield/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.2(yaml@2.9.0)
+
   apps/extension:
     dependencies:
       '@scamshield/detection-engine':
@@ -112,6 +128,24 @@ importers:
       vitest:
         specifier: ^3.1.1
         version: 3.2.4(yaml@2.9.0)
+
+  packages/sdk-core:
+    dependencies:
+      '@scamshield/detection-engine':
+        specifier: workspace:*
+        version: link:../detection-engine
+      '@scamshield/policy-engine':
+        specifier: workspace:*
+        version: link:../policy-engine
+      '@scamshield/replay-engine':
+        specifier: workspace:*
+        version: link:../replay-engine
+      '@scamshield/risk-engine':
+        specifier: workspace:*
+        version: link:../risk-engine
+      '@scamshield/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
 
   packages/shared-types: {}
 

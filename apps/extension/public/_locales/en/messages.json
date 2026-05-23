@@ -179,8 +179,10 @@
 
   "overlay_btn_leak_replay": { "message": "View Leak Replay" },
   "overlay_lr_title": { "message": "Leak Replay" },
+  "overlay_lr_subtitle": { "message": "What would have been transmitted" },
   "overlay_lr_back": { "message": "Back" },
   "overlay_lr_blocked_status": { "message": "Blocked before transmission" },
   "overlay_lr_what_exposed": { "message": "What would have been exposed" },
-  "overlay_lr_privacy_note": { "message": "Raw values shown in memory only. Nothing is stored or sent." }
+  "overlay_lr_privacy_note": { "message": "Raw values shown in memory only. Nothing is stored or sent." },
+  "overlay_block_only_notice": { "message": "Policy enforced — override not permitted" }
 }

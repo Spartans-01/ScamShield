@@ -1,0 +1,26 @@
+{
+  "name": "@scamshield/sdk-core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "ScamShield browser SDK — embed data-leak protection into any web application",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@scamshield/shared-types": "workspace:*",
+    "@scamshield/detection-engine": "workspace:*",
+    "@scamshield/policy-engine": "workspace:*",
+    "@scamshield/risk-engine": "workspace:*",
+    "@scamshield/replay-engine": "workspace:*"
+  }
+}
