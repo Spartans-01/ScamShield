@@ -2,6 +2,8 @@ import { detect } from "@scamshield/detection-engine";
 import { evaluatePolicies } from "@scamshield/policy-engine";
 import { calculateRisk } from "@scamshield/risk-engine";
 import { buildLeakReplayPreview } from "@scamshield/replay-engine";
+import { queryMLService, mergeWithMLResult } from "@scamshield/ai-engine";
+import type { MLServiceResponse } from "@scamshield/ai-engine";
 import type { ExtensionConfig } from "@scamshield/shared-types";
 import type {
   InitOptions,
@@ -89,15 +91,49 @@ export class ScamShield {
     return ScamShield.getInstance().autoProtect(options);
   }
 
+  /**
+   * Fetch organisation config (policies, custom patterns) from the API backend
+   * and initialise the singleton in one step.
+   *
+   * ```ts
+   * const shield = await ScamShield.fetchConfig({
+   *   apiBaseUrl: "http://localhost:3000",
+   *   authToken: "my-token",
+   *   organizationId: "org-123",
+   *   mlServiceUrl: "http://localhost:8000",
+   *   mode: "strict",
+   * });
+   * ```
+   */
+  static async fetchConfig(options: ScamShieldOptions): Promise<ScamShield> {
+    const instance = new ScamShield(options);
+    await instance.fetchConfig();
+    ScamShield._instance = instance;
+    return instance;
+  }
+
   // ── Instance ──────────────────────────────────────────────────────────────
 
-  private readonly _config: ExtensionConfig;
+  private _config: ExtensionConfig;
   private readonly _mode: NonNullable<InitOptions["mode"]>;
   private readonly _onDetection: InitOptions["onDetection"];
+  private readonly _mlServiceUrl: string | undefined;
+  private readonly _mlTimeoutMs: number;
+  private readonly _mlTransport: ScamShieldOptions["mlTransport"] | undefined;
+  private readonly _apiBaseUrl: string | undefined;
+  private readonly _authToken: string | undefined;
+  private readonly _organizationId: string | undefined;
 
   constructor(options: ScamShieldOptions = {}) {
     this._mode = options.mode ?? "strict";
     this._onDetection = options.onDetection;
+    // Support deprecated aliases for backward compatibility
+    this._mlServiceUrl = options.mlServiceUrl ?? options.backendUrl;
+    this._mlTimeoutMs = options.mlTimeoutMs ?? 2000;
+    this._mlTransport = options.mlTransport;
+    this._apiBaseUrl = options.apiBaseUrl;
+    this._authToken = options.authToken ?? options.apiKey;
+    this._organizationId = options.organizationId;
     this._config = {
       policies: options.policies ?? [],
       customPatterns: options.customPatterns ?? [],
@@ -106,6 +142,37 @@ export class ScamShield {
         enabledTools: [],
       },
     };
+  }
+
+  /**
+   * Fetch organisation config from the API backend and merge it into this
+   * instance's policies and custom patterns.
+   *
+   * Mirrors `getConfig()` in background.ts — same endpoint, same auth headers.
+   * Silently no-ops when `apiBaseUrl` or `authToken` are not configured.
+   */
+  async fetchConfig(): Promise<void> {
+    if (!this._apiBaseUrl || !this._authToken) return;
+    try {
+      const res = await fetch(`${this._apiBaseUrl}/api/extension/config`, {
+        headers: {
+          Authorization: `Bearer ${this._authToken}`,
+          ...(this._organizationId ? { "X-Organization-Id": this._organizationId } : {}),
+        },
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { data: ExtensionConfig };
+      if (data?.data) {
+        this._config = {
+          ...this._config,
+          policies: data.data.policies ?? this._config.policies,
+          customPatterns: data.data.customPatterns ?? this._config.customPatterns,
+          settings: data.data.settings ?? this._config.settings,
+        };
+      }
+    } catch {
+      console.warn("[ScamShield] fetchConfig: could not reach API backend");
+    }
   }
 
   // ── scan() ────────────────────────────────────────────────────────────────
@@ -127,32 +194,105 @@ export class ScamShield {
   scan(text: string, options?: string | ScanOptions): ScanResult {
     const opts: ScanOptions =
       typeof options === "string" ? { context: options } : (options ?? {});
+    const result = this._runPipeline(text, opts);
+    if (result.detection.matches.length > 0) {
+      this._onDetection?.(result);
+    }
+    return result;
+  }
 
+  /** Core synchronous pipeline — no callbacks, no side-effects. */
+  private _runPipeline(text: string, opts: ScanOptions): ScanResult {
     const context = opts.context ?? "default";
-
     const detection = detect(text, this._config.customPatterns, []);
     const risk = calculateRisk(detection, context);
     const policy = evaluatePolicies(detection, this._config.policies, context);
     const leakPreview = buildLeakReplayPreview(detection.matches);
     const aiRisk = fallbackClassifyRisk(detection, opts);
-
     const shouldBlock = this._computeShouldBlock(policy.finalAction, risk.recommendation, aiRisk);
+    return { detection, risk, policy, aiRisk, leakPreview, isSafe: detection.matches.length === 0, shouldBlock };
+  }
 
-    const result: ScanResult = {
-      detection,
-      risk,
-      policy,
-      aiRisk,
-      leakPreview,
-      isSafe: detection.matches.length === 0,
-      shouldBlock,
-    };
+  // ── scanAsync() ───────────────────────────────────────────────────────────
 
-    if (detection.matches.length > 0) {
-      this._onDetection?.(result);
+  /**
+   * Async version of `scan()` that queries the ML service for enhanced
+   * phishing classification, then optionally reports the incident to the
+   * API backend.
+   *
+   * Mirrors the extension's flow exactly:
+   *   content script → queryMLService(url, mlTransport) → ML service at :8000/predict
+   *
+   * The ML service is queried using the `context` URL when it starts with
+   * `http`, otherwise `mlServiceUrl` is used as the classification target.
+   *
+   * Falls back gracefully to the local pipeline when the ML service is
+   * unavailable or `mlServiceUrl` is not configured.
+   *
+   * ```ts
+   * // Direct fetch (web page, same-origin or CORS-enabled service):
+   * const shield = new ScamShield({
+   *   mlServiceUrl: "http://localhost:8000",
+   *   apiBaseUrl:   "http://localhost:3000",
+   *   authToken:    "my-token",
+   * });
+   *
+   * // Extension content script (proxy through background worker):
+   * const shield = new ScamShield({
+   *   mlTransport: async (url) => {
+   *     const res = await chrome.runtime.sendMessage({ type: "ML_PREDICT", url });
+   *     return res?.result ?? null;
+   *   },
+   * });
+   *
+   * const result = await shield.scanAsync(userInput, {
+   *   context: "https://suspicious-site.example.com",
+   * });
+   * ```
+   */
+  async scanAsync(text: string, options?: string | ScanOptions): Promise<ScanResult> {
+    const opts: ScanOptions =
+      typeof options === "string" ? { context: options } : (options ?? {});
+
+    // Run the core pipeline without triggering onDetection or reporting yet
+    const result = this._runPipeline(text, opts);
+
+    // If no ML source configured, fire onDetection, report, and return
+    if (!this._mlServiceUrl && !this._mlTransport) {
+      if (result.detection.matches.length > 0) {
+        this._onDetection?.(result);
+        void this._reportIncident(result);
+      }
+      return result;
     }
 
-    return result;
+    // Determine which URL to classify — prefer an http(s) context URL,
+    // fall back to mlServiceUrl as the classification target
+    const targetUrl =
+      typeof opts.context === "string" && opts.context.startsWith("http")
+        ? opts.context
+        : (this._mlServiceUrl ?? "");
+
+    const transport = this._buildMLTransport();
+    const mlResult = await queryMLService(targetUrl, transport);
+
+    let final = result;
+    if (mlResult) {
+      const mergedAiRisk = mergeWithMLResult(result.aiRisk, mlResult);
+      const shouldBlock = this._computeShouldBlock(
+        result.policy.finalAction,
+        result.risk.recommendation,
+        mergedAiRisk,
+      );
+      final = { ...result, aiRisk: mergedAiRisk, shouldBlock };
+    }
+
+    if (final.detection.matches.length > 0) {
+      this._onDetection?.(final);
+      void this._reportIncident(final);
+    }
+
+    return final;
   }
 
   // ── protectForm() ─────────────────────────────────────────────────────────
@@ -251,6 +391,64 @@ export class ScamShield {
   }
 
   // ── Private helpers ───────────────────────────────────────────────────────
+
+  /**
+   * Builds the ML transport function:
+   * - Uses the caller-supplied `mlTransport` if provided (extension proxy pattern).
+   * - Otherwise builds a direct fetch to `mlServiceUrl/predict` with
+   *   AbortController timeout (matches extension's `queryMLBackend()`).
+   */
+  private _buildMLTransport(): (url: string) => Promise<MLServiceResponse | null> {
+    if (this._mlTransport) return this._mlTransport;
+
+    const serviceUrl = this._mlServiceUrl!;
+    const timeoutMs = this._mlTimeoutMs;
+
+    return (url: string): Promise<MLServiceResponse | null> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      return fetch(`${serviceUrl}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+        signal: controller.signal,
+      })
+        .then((r) => (r.ok ? (r.json() as Promise<MLServiceResponse>) : null))
+        .catch(() => null)
+        .finally(() => clearTimeout(timer));
+    };
+  }
+
+  /**
+   * POST an incident to the API backend (`/api/extension/incident`).
+   * Mirrors `handleIncident()` in background.ts — same endpoint, same shape.
+   * Silently no-ops when `apiBaseUrl` or `authToken` are not configured.
+   */
+  private async _reportIncident(result: ScanResult): Promise<void> {
+    if (!this._apiBaseUrl || !this._authToken) return;
+    try {
+      await fetch(`${this._apiBaseUrl}/api/extension/incident`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this._authToken}`,
+          ...(this._organizationId ? { "X-Organization-Id": this._organizationId } : {}),
+        },
+        body: JSON.stringify({
+          categories: result.detection.categories,
+          matchCount: result.detection.matches.length,
+          riskScore: result.risk.score,
+          riskLevel: result.risk.level,
+          actionTaken: result.shouldBlock ? "block" : "warn",
+          aiLabel: result.aiRisk.label,
+          organizationId: this._organizationId ?? "",
+          status: "open",
+        }),
+      });
+    } catch {
+      // Never surface backend errors to the caller
+    }
+  }
 
   private _computeShouldBlock(
     policyAction: string,

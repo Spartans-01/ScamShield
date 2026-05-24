@@ -110,8 +110,19 @@ export abstract class BaseAdapter implements SiteAdapter {
       return;
     }
 
+    // Use composedPath() so events that cross a shadow DOM boundary are handled.
+    // e.target is retargeted to the shadow host for outer-realm listeners, but
+    // composedPath()[0] is the actual innermost element. We accept if either
+    // the retargeted target OR any element in the composed path is inside `input`.
     const target = e.target as HTMLElement;
-    if (!input.contains(target) && input !== target) {
+    const composedTarget = (e.composedPath?.()[0] as HTMLElement | undefined) ?? target;
+    const targetInInput =
+      input === target ||
+      input.contains(target) ||
+      input === composedTarget ||
+      input.contains(composedTarget);
+
+    if (!targetInInput) {
       console.debug(
         "[ScamShield] Enter target not inside input. target=%o input=%o",
         target,
@@ -148,7 +159,11 @@ export abstract class BaseAdapter implements SiteAdapter {
   private onClick(e: MouseEvent): void {
     if (this.bypassing || this.checking) return;
 
-    const clickedBtn = (e.target as HTMLElement).closest("button") as HTMLElement | null;
+    // composedPath() gives the real target even across shadow DOM boundaries
+    const path = e.composedPath?.() ?? [e.target];
+    const clickedBtn = path
+      .map((el) => (el instanceof HTMLElement ? el.closest("button") : null))
+      .find((el): el is HTMLButtonElement => el !== null) ?? null;
     if (!clickedBtn) return;
 
     if (!this.isSendButton(clickedBtn)) return;

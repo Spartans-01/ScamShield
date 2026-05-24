@@ -8,3 +8,4 @@ export {
 } from "./replay";
 export type { ReplayPersistenceAdapter } from "./replay";
 export { buildLeakReplayPreview } from "./preview";
+export { createHttpReplayAdapter } from "./http-adapter";

@@ -90,6 +90,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       clearReplayHistory().then(() => sendResponse({ success: true }));
       return true;
 
+<<<<<<< Updated upstream
     // ── Scam Detection Engine ────────────────────────────────────────────────
 
     case "PAGE_CONTEXT":
@@ -111,8 +112,41 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse(getTabState(tabId).lastAssessment);
       }
       break;
+=======
+    // ── ML Service proxy ─────────────────────────────────────────────────────
+    // Content scripts run on HTTPS pages and cannot fetch http://localhost.
+    // The background service worker is exempt from mixed-content blocking.
+
+    case "ML_PREDICT":
+      queryMLBackend(message.url as string).then((result) => sendResponse({ result }));
+      return true;
+>>>>>>> Stashed changes
   }
 });
+
+// ── ML Service proxy ────────────────────────────────────────────────────────
+
+const ML_SERVICE_URL = "http://localhost:8000/predict";
+const ML_TIMEOUT_MS = 2000;
+
+async function queryMLBackend(url: string): Promise<object | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ML_TIMEOUT_MS);
+  try {
+    const res = await fetch(ML_SERVICE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // ── Stats ──────────────────────────────────────────────────────────────────
 

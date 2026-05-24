@@ -6,14 +6,11 @@ import type {
   IncidentAction,
   SiteAdapter,
   RiskResult,
-  ActionRiskContext,
-  AiActionRisk,
 } from "@scamshield/shared-types";
 import { detect } from "@scamshield/detection-engine";
 import { evaluatePolicies } from "@scamshield/policy-engine";
 import { calculateRisk } from "@scamshield/risk-engine";
 import { createReplayRecord, buildLeakReplayPreview } from "@scamshield/replay-engine";
-import { classifyActionRisk } from "@scamshield/ai-engine";
 import { getAdapterForUrl } from "./adapters";
 import { showOverlay } from "./overlay/overlay";
 import { collectPageContext } from "./context/page-context";
@@ -42,30 +39,8 @@ let isInitialized = false;
 
 // ── Behaviour signal tracking ─────────────────────────────────────────────────
 
-/** Tracks the time when the page first loaded — used for fast-submit detection. */
-const pageLoadTime = Date.now();
-
-/** True if the user pasted data into the input rather than typing it. */
+/** True if the user pasted data into the input rather than typed it. */
 let hasPastedData = false;
-
-// ── Page context extraction ────────────────────────────────────────────────────
-
-/**
- * Extracts page context for the AI action risk classifier.
- * Must be called fresh on each submission (SPAs change their DOM dynamically).
- */
-function extractPageContext(): {
-  pageTitle: string;
-  pageTextSnippet: string;
-  formLabels: string[];
-} {
-  const pageTitle = document.title ?? "";
-  const pageTextSnippet = (document.body?.innerText ?? "").slice(0, 500);
-  const formLabels = Array.from(document.querySelectorAll<HTMLElement>("label"))
-    .map((el) => el.innerText.trim().toLowerCase())
-    .filter((text) => text.length > 0 && text.length < 100);
-  return { pageTitle, pageTextSnippet, formLabels };
-}
 
 /**
  * Initialize the content script.
@@ -150,6 +125,8 @@ async function loadConfig(): Promise<ExtensionConfig> {
   return Promise.race([request, timeout]);
 }
 
+// ── Before-send handler ───────────────────────────────────────────────────────
+
 async function handleBeforeSend(
   text: string,
   toolId: string,
@@ -173,23 +150,6 @@ async function handleBeforeSend(
     return { allowed: true };
   }
 
-  // Run AI engine risk classification
-  const { pageTitle, pageTextSnippet, formLabels } = extractPageContext();
-  const fastSubmit = Date.now() - pageLoadTime < 3000;
-  const aiContext: ActionRiskContext = {
-    destinationUrl: window.location.href,
-    pageTitle,
-    pageTextSnippet,
-    formLabels,
-    detectedCategories: detectionResult.categories,
-    matchCount: detectionResult.matches.length,
-    userAction: "prompt_send",
-    behaviorSignals: {
-      pastedSensitiveData: hasPastedData,
-      fastSubmit,
-    },
-  };
-  const aiRisk: AiActionRisk = classifyActionRisk(aiContext);
   hasPastedData = false; // reset for next submission
 
   // Run risk assessment (composite score with category weights, correlations,
@@ -239,7 +199,7 @@ async function handleBeforeSend(
       riskSignals: riskResult.signals,
       leakPreview,
       allowOverride,
-      aiRisk,
+      aiRisk: undefined,
 
       onContinue: () => {
         reportIncident(

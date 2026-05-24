@@ -25,21 +25,19 @@ export class ClaudeAdapter extends BaseAdapter {
     return (
       document.querySelector<HTMLElement>('button[aria-label="Send Message"]') ??
       document.querySelector<HTMLElement>('button[aria-label="Send message"]') ??
+      document.querySelector<HTMLElement>('[data-testid="send-button"]') ??
       document.querySelector<HTMLElement>('button[aria-label*="Send"]') ??
       document.querySelector<HTMLElement>('fieldset button[type="button"]:last-of-type') ??
-      document.querySelector<HTMLElement>('form button[type="submit"]') ??
-      document.querySelector<HTMLElement>('[data-testid="send-button"]')
+      document.querySelector<HTMLElement>('form button[type="submit"]')
     );
   }
 
   isSendButton(el: HTMLElement): boolean {
-    const label = el.getAttribute("aria-label") ?? "";
-    if (/send/i.test(label)) return true;
+    const label = (el.getAttribute("aria-label") ?? "").toLowerCase();
+    if (label.includes("send")) return true;
     if (el.matches('[data-testid="send-button"]')) return true;
-    // Claude's send button sits at the bottom-right of the composer fieldset
-    const inFieldset = el.closest("fieldset") !== null;
-    const isLastBtn = el.matches("fieldset button[type='button']:last-of-type");
-    if (inFieldset && isLastBtn) return true;
+    // Claude's send button is the last button in the composer fieldset
+    if (el.closest("fieldset") && el.matches("button:last-of-type")) return true;
     return false;
   }
 

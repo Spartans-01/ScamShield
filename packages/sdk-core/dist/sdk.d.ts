@@ -51,10 +51,39 @@ export declare class ScamShield {
      * Returns a cleanup function that removes all listeners.
      */
     static autoProtect(options?: FormProtectionOptions): () => void;
-    private readonly _config;
+    /**
+     * Fetch organisation config (policies, custom patterns) from the API backend
+     * and initialise the singleton in one step.
+     *
+     * ```ts
+     * const shield = await ScamShield.fetchConfig({
+     *   apiBaseUrl: "http://localhost:3000",
+     *   authToken: "my-token",
+     *   organizationId: "org-123",
+     *   mlServiceUrl: "http://localhost:8000",
+     *   mode: "strict",
+     * });
+     * ```
+     */
+    static fetchConfig(options: ScamShieldOptions): Promise<ScamShield>;
+    private _config;
     private readonly _mode;
     private readonly _onDetection;
+    private readonly _mlServiceUrl;
+    private readonly _mlTimeoutMs;
+    private readonly _mlTransport;
+    private readonly _apiBaseUrl;
+    private readonly _authToken;
+    private readonly _organizationId;
     constructor(options?: ScamShieldOptions);
+    /**
+     * Fetch organisation config from the API backend and merge it into this
+     * instance's policies and custom patterns.
+     *
+     * Mirrors `getConfig()` in background.ts — same endpoint, same auth headers.
+     * Silently no-ops when `apiBaseUrl` or `authToken` are not configured.
+     */
+    fetchConfig(): Promise<void>;
     /**
      * Scan a text string for sensitive data.
      *
@@ -70,6 +99,44 @@ export declare class ScamShield {
      * @param options String shorthand for `context`, or full ScanOptions.
      */
     scan(text: string, options?: string | ScanOptions): ScanResult;
+    /** Core synchronous pipeline — no callbacks, no side-effects. */
+    private _runPipeline;
+    /**
+     * Async version of `scan()` that queries the ML service for enhanced
+     * phishing classification, then optionally reports the incident to the
+     * API backend.
+     *
+     * Mirrors the extension's flow exactly:
+     *   content script → queryMLService(url, mlTransport) → ML service at :8000/predict
+     *
+     * The ML service is queried using the `context` URL when it starts with
+     * `http`, otherwise `mlServiceUrl` is used as the classification target.
+     *
+     * Falls back gracefully to the local pipeline when the ML service is
+     * unavailable or `mlServiceUrl` is not configured.
+     *
+     * ```ts
+     * // Direct fetch (web page, same-origin or CORS-enabled service):
+     * const shield = new ScamShield({
+     *   mlServiceUrl: "http://localhost:8000",
+     *   apiBaseUrl:   "http://localhost:3000",
+     *   authToken:    "my-token",
+     * });
+     *
+     * // Extension content script (proxy through background worker):
+     * const shield = new ScamShield({
+     *   mlTransport: async (url) => {
+     *     const res = await chrome.runtime.sendMessage({ type: "ML_PREDICT", url });
+     *     return res?.result ?? null;
+     *   },
+     * });
+     *
+     * const result = await shield.scanAsync(userInput, {
+     *   context: "https://suspicious-site.example.com",
+     * });
+     * ```
+     */
+    scanAsync(text: string, options?: string | ScanOptions): Promise<ScanResult>;
     /**
      * Intercept a form's submit event and scan all text fields before submission.
      *
@@ -117,6 +184,19 @@ export declare class ScamShield {
         context?: string;
         onBlocked?: (result: ScanResult) => void;
     }): Promise<Response | null>;
+    /**
+     * Builds the ML transport function:
+     * - Uses the caller-supplied `mlTransport` if provided (extension proxy pattern).
+     * - Otherwise builds a direct fetch to `mlServiceUrl/predict` with
+     *   AbortController timeout (matches extension's `queryMLBackend()`).
+     */
+    private _buildMLTransport;
+    /**
+     * POST an incident to the API backend (`/api/extension/incident`).
+     * Mirrors `handleIncident()` in background.ts — same endpoint, same shape.
+     * Silently no-ops when `apiBaseUrl` or `authToken` are not configured.
+     */
+    private _reportIncident;
     private _computeShouldBlock;
     private _extractBodyText;
 }

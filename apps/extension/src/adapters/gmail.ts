@@ -18,7 +18,18 @@
 
 import { BaseAdapter } from "./base";
 import type { AdapterContext } from "@scamshield/shared-types";
-import { classifyActionRisk, detectUrgencySignals, detectBrandImpersonation, analyzeDomain } from "@scamshield/ai-engine";
+import { detectUrgencySignals, detectBrandImpersonation, analyzeDomain, queryMLService } from "@scamshield/ai-engine";
+import type { MLServiceResponse } from "@scamshield/ai-engine";
+
+/** Proxy ML calls through background to avoid mixed-content blocking on HTTPS pages. */
+async function mlTransport(url: string): Promise<MLServiceResponse | null> {
+  try {
+    const res = await chrome.runtime.sendMessage({ type: "ML_PREDICT", url });
+    return (res?.result as MLServiceResponse) ?? null;
+  } catch {
+    return null;
+  }
+}
 
 // ── CSS injected once per page load ──────────────────────────────────────────
 
@@ -484,7 +495,11 @@ export class GmailAdapter extends BaseAdapter {
   }
 
   private tryScanOpenEmail(): void {
-    // Look for the expanded email body element
+    // Delegate to async impl so we can await queryMLService
+    void this.tryScanOpenEmailAsync();
+  }
+
+  private async tryScanOpenEmailAsync(): Promise<void> {
     const bodyEl =
       document.querySelector<HTMLElement>(".ii.gt .a3s.aiL") ??
       document.querySelector<HTMLElement>(".ii.gt");
@@ -500,31 +515,10 @@ export class GmailAdapter extends BaseAdapter {
     const { subject, body, links } = content;
     if (!subject && !body) return;
 
-    const fullText = `${subject} ${body}`;
+    // Run passive heuristic signals for banner context
     const hostname = window.location.hostname;
-
-    // Run passive AI signals — no need for full ActionRiskContext here
     const urgencyPhrases = detectUrgencySignals(subject, body);
     const brandImpersonation = detectBrandImpersonation(body, subject, hostname);
-
-    // Analyse links for suspicious domains
-    const suspiciousLinks: string[] = [];
-    for (const link of links.slice(0, 20)) {
-      try {
-        const signals = analyzeDomain(link);
-        if (
-          signals.isHttpOnly ||
-          (signals.typoSquatTarget !== null && signals.typoSquatDistance <= 2) ||
-          signals.isIPAddress ||
-          signals.hasSubdomainOfBrand ||
-          signals.hasAtSymbol
-        ) {
-          suspiciousLinks.push(link);
-        }
-      } catch {
-        // skip un-parseable links
-      }
-    }
 
     const reasons: string[] = [];
     if (urgencyPhrases.length > 0) {
@@ -533,28 +527,19 @@ export class GmailAdapter extends BaseAdapter {
     if (brandImpersonation) {
       reasons.push(`Email mentions '${brandImpersonation}' — check the sender's actual domain`);
     }
-    if (suspiciousLinks.length > 0) {
-      reasons.push(
-        `${suspiciousLinks.length} suspicious link(s) detected in this email`,
-      );
-    }
 
-    if (reasons.length === 0) return;
+    // Query ML backend for every external link (up to 5), take the highest-risk result
+    const candidates = links.slice(0, 5);
+    if (candidates.length === 0) return;
 
-    // Run the full AI classifier for a score
-    const aiResult = classifyActionRisk({
-      destinationUrl: suspiciousLinks[0] ?? `https://${hostname}`,
-      pageTitle: subject,
-      pageTextSnippet: body.slice(0, 500),
-      formLabels: [],
-      detectedCategories: [],
-      matchCount: 0,
-      userAction: "link_click",
-      behaviorSignals: {},
-    });
+    const results = await Promise.all(candidates.map((url) => queryMLService(url, mlTransport)));
+    const best = results.reduce<(typeof results)[number]>((top, r) => {
+      if (!r) return top;
+      if (!top) return r;
+      return r.score > top.score ? r : top;
+    }, null);
 
-    // Only show banner if risk is meaningful (score > 30)
-    if (aiResult.score <= 30 && reasons.length < 2) return;
+    if (!best || best.score <= 30) return;
 
     // Find a good injection point — above the email body
     const threadEl =
@@ -565,9 +550,9 @@ export class GmailAdapter extends BaseAdapter {
 
     injectEmailBanner(
       threadEl,
-      aiResult.score,
-      aiResult.label,
-      [...reasons, ...aiResult.explanation.slice(0, 2)],
+      best.score,
+      best.label,
+      [...reasons, ...best.explanation.slice(0, 2)],
     );
   }
 
@@ -604,16 +589,11 @@ export class GmailAdapter extends BaseAdapter {
       e.preventDefault();
       e.stopImmediatePropagation();
 
-      const aiResult = classifyActionRisk({
-        destinationUrl: href,
-        pageTitle: document.title,
-        pageTextSnippet: "",
-        formLabels: [],
-        detectedCategories: [],
-        matchCount: 0,
-        userAction: "link_click",
-        behaviorSignals: {},
-      });
+      const aiResult = await queryMLService(href, mlTransport);
+      if (!aiResult) {
+        window.open(href, "_blank", "noopener,noreferrer");
+        return;
+      }
 
       const proceed = await showLinkWarning(href, aiResult.explanation);
       if (proceed) {

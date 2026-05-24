@@ -1,4 +1,5 @@
 import type { Policy, CustomPattern, DetectionResult, PolicyEvaluationResult, RiskResult, ReplayPreviewItem, AiActionRisk } from "@scamshield/shared-types";
+import type { MLServiceResponse } from "@scamshield/ai-engine";
 export interface InitOptions {
     /**
      * Protection mode:
@@ -17,6 +18,64 @@ export interface InitOptions {
     onDetection?: (result: ScanResult) => void;
 }
 export interface ScamShieldOptions extends InitOptions {
+    /**
+     * Base URL of the ML phishing-classification service.
+     * `scanAsync()` will POST to `<mlServiceUrl>/predict` with `{ url }`.
+     *
+     * Matches the extension's `ML_SERVICE_URL = "http://localhost:8000/predict"`.
+     *
+     * @example "http://localhost:8000"
+     */
+    mlServiceUrl?: string;
+    /**
+     * Timeout for ML service requests in milliseconds.
+     * Matches the extension's `ML_TIMEOUT_MS = 2000`. Default: 2000.
+     */
+    mlTimeoutMs?: number;
+    /**
+     * Custom ML transport function.
+     *
+     * When omitted the SDK uses a direct `fetch()` with AbortController timeout.
+     * Override this when the SDK is embedded in a browser extension content
+     * script (which cannot call http://localhost from an HTTPS page) to proxy
+     * the request through the background service worker instead:
+     *
+     * ```ts
+     * mlTransport: async (url) => {
+     *   const res = await chrome.runtime.sendMessage({ type: "ML_PREDICT", url });
+     *   return res?.result ?? null;
+     * }
+     * ```
+     */
+    mlTransport?: (url: string) => Promise<MLServiceResponse | null>;
+    /**
+     * Base URL of the ScamShield API backend.
+     * When set the SDK will:
+     *   - Fetch organisation config (policies, patterns) on `fetchConfig()`
+     *   - POST incidents to `/api/extension/incident` on every detection
+     *
+     * @example "http://localhost:3000"
+     */
+    apiBaseUrl?: string;
+    /**
+     * Bearer token for the API backend.
+     * Sent as `Authorization: Bearer <authToken>` on every API request.
+     */
+    authToken?: string;
+    /**
+     * Organisation ID forwarded as `X-Organization-Id` header on API requests.
+     */
+    organizationId?: string;
+    /**
+     * @deprecated Use `mlServiceUrl` instead.
+     * Kept for backward compatibility — treated as `mlServiceUrl` when set.
+     */
+    backendUrl?: string;
+    /**
+     * @deprecated Use `authToken` instead.
+     * Kept for backward compatibility — treated as `authToken` when set.
+     */
+    apiKey?: string;
 }
 export interface ScanOptions {
     /** Logical name or URL of the destination (used by risk engine). */

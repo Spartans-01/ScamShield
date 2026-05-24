@@ -15,10 +15,12 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@scamshield/shared-types": "workspace:*",
+    "@scamshield/ai-engine": "workspace:*",
     "@scamshield/detection-engine": "workspace:*",
     "@scamshield/policy-engine": "workspace:*",
     "@scamshield/risk-engine": "workspace:*",

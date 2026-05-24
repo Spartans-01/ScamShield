@@ -329,4 +329,196 @@ describe("ScamShield.protectFetch()", () => {
         expect(result).toBeInstanceOf(Response);
     });
 });
+// ── ScamShield.scanAsync() ────────────────────────────────────────────────────
+describe("ScamShield.scanAsync()", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+    // Canned ML service response shapes
+    const ML_SAFE = { is_phishing: false, risk_score: 0.05, confidence: 0.9, risk_level: "safe", explanation: "" };
+    const ML_PHISHING = { is_phishing: true, risk_score: 0.92, confidence: 0.95, risk_level: "dangerous", explanation: "Domain spoofs known brand" };
+    /**
+     * Stubs global fetch so both the ML service call and any incident/config
+     * API calls succeed without hitting a real server.
+     */
+    function mockFetch(mlResponse, ok = true) {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok && mlResponse !== null
+            ? new Response(JSON.stringify(mlResponse), {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+            })
+            : new Response("error", { status: 500 })));
+    }
+    // ── ML service ──────────────────────────────────────────────────────────
+    it("returns local result when neither mlServiceUrl nor mlTransport is configured", async () => {
+        const shield = new ScamShield();
+        vi.stubGlobal("fetch", vi.fn());
+        const result = await shield.scanAsync(SECRET_TEXT);
+        expect(result.isSafe).toBe(false);
+        expect(fetch).not.toHaveBeenCalled();
+    });
+    it("POSTs to <mlServiceUrl>/predict with the context URL", async () => {
+        mockFetch(ML_SAFE);
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        await shield.scanAsync(CLEAN_TEXT, { context: "https://example.com" });
+        expect(fetch).toHaveBeenCalledWith("http://localhost:8000/predict", expect.objectContaining({
+            method: "POST",
+            body: JSON.stringify({ url: "https://example.com" }),
+        }));
+    });
+    it("deprecated backendUrl alias still works", async () => {
+        mockFetch(ML_SAFE);
+        const shield = new ScamShield({ backendUrl: "http://localhost:8000" });
+        await shield.scanAsync(CLEAN_TEXT, { context: "https://example.com" });
+        expect(fetch).toHaveBeenCalledWith("http://localhost:8000/predict", expect.anything());
+    });
+    it("request has no Authorization header when authToken is omitted", async () => {
+        mockFetch(ML_SAFE);
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        await shield.scanAsync(CLEAN_TEXT, "https://example.com");
+        const [, init] = fetch.mock.calls[0];
+        expect(init.headers?.Authorization).toBeUndefined();
+    });
+    it("merges ML phishing verdict into aiRisk", async () => {
+        mockFetch(ML_PHISHING);
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        const result = await shield.scanAsync(CLEAN_TEXT, {
+            context: "https://paypa1.com/login",
+        });
+        expect(result.aiRisk.score).toBe(92);
+        expect(result.aiRisk.label).toBe("credential_theft");
+        expect(result.aiRisk.explanation.some((e) => e.includes("[ML model]"))).toBe(true);
+    });
+    it("ML verdict raises shouldBlock when confidence and score are high", async () => {
+        mockFetch({ is_phishing: true, risk_score: 0.95, confidence: 0.9, risk_level: "dangerous", explanation: "Known phishing kit" });
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        const result = await shield.scanAsync(CLEAN_TEXT, { context: "https://phishing-kit.xyz" });
+        expect(result.shouldBlock).toBe(true);
+    });
+    it("falls back to local result when ML service returns HTTP 500", async () => {
+        mockFetch(null, false);
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        const result = await shield.scanAsync(SECRET_TEXT, "https://example.com");
+        expect(result.isSafe).toBe(false);
+        expect(result.detection.categories).toContain("secret");
+        expect(result.aiRisk.explanation.every((e) => !e.startsWith("[ML model]"))).toBe(true);
+    });
+    it("falls back gracefully when fetch throws (network / timeout)", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("AbortError")));
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        await expect(shield.scanAsync(SECRET_TEXT, "https://example.com")).resolves.toBeDefined();
+    });
+    it("uses mlServiceUrl as classification target when context is not an http URL", async () => {
+        mockFetch(ML_SAFE);
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        await shield.scanAsync(CLEAN_TEXT, { context: "payment-form" });
+        expect(fetch).toHaveBeenCalledWith("http://localhost:8000/predict", expect.objectContaining({
+            body: JSON.stringify({ url: "http://localhost:8000" }),
+        }));
+    });
+    // ── Custom mlTransport (extension proxy pattern) ─────────────────────────
+    it("uses injected mlTransport instead of fetch when provided", async () => {
+        vi.stubGlobal("fetch", vi.fn());
+        const customTransport = vi.fn().mockResolvedValue(ML_PHISHING);
+        const shield = new ScamShield({ mlTransport: customTransport });
+        const result = await shield.scanAsync(CLEAN_TEXT, { context: "https://paypa1.com" });
+        expect(fetch).not.toHaveBeenCalled();
+        expect(customTransport).toHaveBeenCalledWith("https://paypa1.com");
+        expect(result.aiRisk.label).toBe("credential_theft");
+    });
+    it("mlTransport returning null falls back gracefully", async () => {
+        vi.stubGlobal("fetch", vi.fn());
+        const customTransport = vi.fn().mockResolvedValue(null);
+        const shield = new ScamShield({ mlTransport: customTransport });
+        const result = await shield.scanAsync(SECRET_TEXT, { context: "https://example.com" });
+        expect(result.isSafe).toBe(false);
+        expect(result.aiRisk.explanation.every((e) => !e.startsWith("[ML model]"))).toBe(true);
+    });
+    // ── onDetection callback ─────────────────────────────────────────────────
+    it("fires onDetection exactly once with the final enriched result", async () => {
+        mockFetch(ML_PHISHING);
+        const onDetection = vi.fn();
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000", onDetection });
+        await shield.scanAsync(SECRET_TEXT, { context: "https://suspic.io" });
+        expect(onDetection).toHaveBeenCalledOnce();
+        const arg = onDetection.mock.calls[0][0];
+        expect(arg.aiRisk.explanation.some((e) => e.includes("[ML model]"))).toBe(true);
+    });
+    it("does not fire onDetection for clean text", async () => {
+        mockFetch(ML_SAFE);
+        const onDetection = vi.fn();
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000", onDetection });
+        await shield.scanAsync(CLEAN_TEXT, { context: "https://example.com" });
+        expect(onDetection).not.toHaveBeenCalled();
+    });
+    // ── Incident reporting ───────────────────────────────────────────────────
+    it("POSTs incident to API backend when apiBaseUrl and authToken are set", async () => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+        vi.stubGlobal("fetch", fetchMock);
+        const shield = new ScamShield({
+            mlTransport: vi.fn().mockResolvedValue(null), // skip ML
+            apiBaseUrl: "http://localhost:3000",
+            authToken: "test-token",
+            organizationId: "org-123",
+        });
+        await shield.scanAsync(SECRET_TEXT, { context: "https://example.com" });
+        const incidentCall = fetchMock.mock.calls.find((call) => typeof call[0] === "string" && call[0].includes("/api/extension/incident"));
+        expect(incidentCall).toBeDefined();
+        const [, init] = incidentCall;
+        expect(init.headers["Authorization"]).toBe("Bearer test-token");
+        expect(init.headers["X-Organization-Id"]).toBe("org-123");
+        const body = JSON.parse(init.body);
+        expect(body.actionTaken).toBe("block");
+        expect(body.status).toBe("open");
+    });
+    it("does not POST incident when apiBaseUrl is not configured", async () => {
+        mockFetch(ML_SAFE);
+        const shield = new ScamShield({ mlServiceUrl: "http://localhost:8000" });
+        await shield.scanAsync(SECRET_TEXT, "https://example.com");
+        const calls = fetch.mock.calls;
+        expect(calls.every(([url]) => !url.includes("/incident"))).toBe(true);
+    });
+});
+// ── ScamShield.fetchConfig() ──────────────────────────────────────────────────
+describe("ScamShield.fetchConfig()", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        ScamShield._instance = null;
+    });
+    it("updates policies from API backend response", async () => {
+        const policy = { id: "p1", name: "No secrets", action: "block", categories: ["secret"], enabled: true, organizationId: "org-1" };
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { policies: [policy], customPatterns: [], settings: {} } }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+        })));
+        const shield = new ScamShield({ apiBaseUrl: "http://localhost:3000", authToken: "tok" });
+        await shield.fetchConfig();
+        // After fetchConfig, the policy is applied in scan
+        const result = shield.scan(SECRET_TEXT);
+        expect(result.policy.matchedPolicyIds).toContain("p1");
+    });
+    it("static fetchConfig() returns initialised singleton", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { policies: [], customPatterns: [], settings: {} } }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+        })));
+        const instance = await ScamShield.fetchConfig({
+            apiBaseUrl: "http://localhost:3000",
+            authToken: "tok",
+        });
+        expect(instance).toBeInstanceOf(ScamShield);
+        expect(ScamShield.getInstance()).toBe(instance);
+    });
+    it("no-ops silently when apiBaseUrl is missing", async () => {
+        vi.stubGlobal("fetch", vi.fn());
+        const shield = new ScamShield();
+        await expect(shield.fetchConfig()).resolves.toBeUndefined();
+        expect(fetch).not.toHaveBeenCalled();
+    });
+    it("no-ops silently when backend returns non-ok", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Unauthorized", { status: 401 })));
+        const shield = new ScamShield({ apiBaseUrl: "http://localhost:3000", authToken: "bad" });
+        await expect(shield.fetchConfig()).resolves.toBeUndefined();
+    });
+});
 //# sourceMappingURL=sdk.test.js.map
