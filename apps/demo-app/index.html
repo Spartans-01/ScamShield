@@ -3,221 +3,493 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ScamShield SDK — Live Demo</title>
+    <title>ScamShield SDK — Documentation</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <!-- ── Header ── -->
-    <header class="demo-header">
-      <div class="demo-header-inner">
-        <div class="demo-logo">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          ScamShield SDK
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="header-brand" href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          ScamShield
+          <span class="brand-sdk">SDK</span>
+        </a>
+        <div class="header-right">
+          <a class="header-link" href="#live-demo">Live Demo</a>
+          <a class="header-link header-link--ghost" href="https://github.com" target="_blank" rel="noopener">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+            GitHub
+          </a>
         </div>
-        <span class="demo-badge">LIVE DEMO</span>
       </div>
-      <p class="demo-tagline">
-        <strong>AI Human-Action Firewall</strong> — protects forms before data leaves the browser.
-        All detection runs <strong>client-side</strong>. Nothing is sent to a server.
-      </p>
     </header>
 
-    <!-- ── Integration snippet ── -->
-    <div class="demo-integration">
-      <div class="demo-integration-label">Integration — 3 lines of code</div>
-      <pre class="demo-integration-code"><span class="code-import">import</span> { ScamShield } <span class="code-import">from</span> <span class="code-string">"@scamshield/sdk-core"</span>;
+    <div class="page-layout">
 
-ScamShield.<span class="code-fn">init</span>({ mode: <span class="code-string">"strict"</span>, enableReplay: <span class="code-kw">true</span> });
+      <aside class="sidebar">
+        <nav class="sidebar-nav" aria-label="Documentation navigation">
+          <div class="sidebar-group">
+            <span class="sidebar-group-label">Getting Started</span>
+            <a class="sidebar-link" href="#introduction">Introduction</a>
+            <a class="sidebar-link" href="#installation">Installation</a>
+            <a class="sidebar-link" href="#quickstart">Quick Start</a>
+          </div>
+          <div class="sidebar-group">
+            <span class="sidebar-group-label">Concepts</span>
+            <a class="sidebar-link" href="#how-it-works">How It Works</a>
+            <a class="sidebar-link" href="#detection-categories">Detection Categories</a>
+            <a class="sidebar-link" href="#risk-levels">Risk &amp; Scoring</a>
+          </div>
+          <div class="sidebar-group">
+            <span class="sidebar-group-label">API Reference</span>
+            <a class="sidebar-link" href="#api-init">init()</a>
+            <a class="sidebar-link" href="#api-protect-form">protectForm()</a>
+            <a class="sidebar-link" href="#api-auto-protect">autoProtect()</a>
+            <a class="sidebar-link" href="#api-scan">scan()</a>
+            <a class="sidebar-link" href="#api-protect-fetch">protectFetch()</a>
+          </div>
+          <div class="sidebar-group">
+            <span class="sidebar-group-label">Playground</span>
+            <a class="sidebar-link sidebar-link--accent" href="#live-demo">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Live Demo
+            </a>
+          </div>
+        </nav>
+      </aside>
 
-ScamShield.<span class="code-fn">protectForm</span>(<span class="code-string">"#payment-form"</span>);
-ScamShield.<span class="code-fn">protectForm</span>(<span class="code-string">"#login-form"</span>, { onBlocked: (r) =&gt; showWarning(r) });</pre>
-    </div>
+      <main class="doc-main">
 
-    <!-- ── Tabs ── -->
-    <main class="demo-main">
-      <nav class="demo-tabs" role="tablist" aria-label="Demo scenarios">
-        <button class="demo-tab is-active" role="tab" aria-selected="true"
-          aria-controls="panel-safe" data-tab="safe">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-          Safe Input
-        </button>
-        <button class="demo-tab" role="tab" aria-selected="false"
-          aria-controls="panel-pii" data-tab="pii">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-          PII Heavy
-        </button>
-        <button class="demo-tab" role="tab" aria-selected="false"
-          aria-controls="panel-secrets" data-tab="secrets">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          Developer Secrets
-        </button>
-        <button class="demo-tab" role="tab" aria-selected="false"
-          aria-controls="panel-phishing" data-tab="phishing">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-            <line x1="12" y1="9" x2="12" y2="13"/>
-            <line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-          Phishing Sim
-        </button>
-      </nav>
+        <section id="introduction" class="doc-section">
+          <div class="doc-hero">
+            <div class="hero-badges">
+              <span class="badge">v1.0.0</span>
+              <span class="badge badge--green">Zero Network Calls</span>
+              <span class="badge badge--purple">AI-Powered</span>
+              <span class="badge badge--blue">TypeScript</span>
+            </div>
+            <h1>ScamShield SDK</h1>
+            <p class="hero-lead">A client-side AI firewall that intercepts sensitive data — PII, credentials, API keys, and payment information — before it leaves the browser. Drop it into any web app in three lines of code, with no runtime dependencies and no server round-trips.</p>
+            <div class="install-bar">
+              <span class="install-prompt">$</span>
+              <code id="install-display">npm install @scamshield/sdk-core</code>
+              <button class="copy-btn" data-copy="npm install @scamshield/sdk-core" title="Copy to clipboard">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <div class="feature-card">
+              <div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+              <h3>Zero Server Round-trips</h3>
+              <p>All detection runs locally. Pattern matching + AI scoring happen in the browser — nothing is transmitted.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              <h3>Capture-Phase Interception</h3>
+              <p>Listens in the DOM capture phase so no <code>submit</code> handler can fire before the check completes.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+              <h3>3-Line Integration</h3>
+              <p>No framework requirements. Works with React, Vue, Angular, Svelte, or plain HTML pages.</p>
+            </div>
+            <div class="feature-card">
+              <div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+              <h3>Context-Aware AI</h3>
+              <p>Detects phishing forms using page title, urgency language, and form labels — even before the user types anything.</p>
+            </div>
+          </div>
+        </section>
 
-      <!-- ── Safe form ── -->
-      <div id="panel-safe" class="demo-panel is-active" role="tabpanel">
-        <div class="demo-panel-intro">
-          <h2>Safe Input</h2>
-          <p>Submit anything without PII or credentials.
-          Demonstrates that ScamShield only fires when real sensitive data is present.</p>
-          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
-            <span class="demo-expected-value is-safe">safe</span></div>
-        </div>
-        <form id="form-safe" class="demo-form" novalidate>
-          <div class="demo-field">
-            <label for="safe-name">Full name</label>
-            <input type="text" id="safe-name" name="name"
-              placeholder="e.g. Thabo Nkosi" autocomplete="off" />
+        <section id="installation" class="doc-section">
+          <h2>Installation</h2>
+          <p>Install the SDK from npm. It ships with full TypeScript declarations — no separate <code>@types/</code> package required.</p>
+          <div class="pkg-tab-group">
+            <div class="pkg-tabs" role="tablist" aria-label="Package manager">
+              <button class="pkg-tab active" role="tab" data-pkg="npm" aria-selected="true">npm</button>
+              <button class="pkg-tab" role="tab" data-pkg="pnpm" aria-selected="false">pnpm</button>
+              <button class="pkg-tab" role="tab" data-pkg="yarn" aria-selected="false">yarn</button>
+              <button class="pkg-tab" role="tab" data-pkg="bun" aria-selected="false">bun</button>
+            </div>
+            <div class="code-block" data-pkg-block="npm">
+              <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" data-copy="npm install @scamshield/sdk-core" title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+              <pre><code><span class="cc"># Install</span>
+npm install @scamshield/sdk-core</code></pre>
+            </div>
+            <div class="code-block" data-pkg-block="pnpm" hidden>
+              <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" data-copy="pnpm add @scamshield/sdk-core" title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+              <pre><code><span class="cc"># Install</span>
+pnpm add @scamshield/sdk-core</code></pre>
+            </div>
+            <div class="code-block" data-pkg-block="yarn" hidden>
+              <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" data-copy="yarn add @scamshield/sdk-core" title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+              <pre><code><span class="cc"># Install</span>
+yarn add @scamshield/sdk-core</code></pre>
+            </div>
+            <div class="code-block" data-pkg-block="bun" hidden>
+              <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" data-copy="bun add @scamshield/sdk-core" title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+              <pre><code><span class="cc"># Install</span>
+bun add @scamshield/sdk-core</code></pre>
+            </div>
           </div>
-          <div class="demo-field">
-            <label for="safe-message">Message</label>
-            <textarea id="safe-message" name="message" rows="4"
-              placeholder="Ask anything — no personal data, no API keys…"></textarea>
-          </div>
-          <button type="submit" class="demo-btn demo-btn--primary">Submit safely</button>
-        </form>
-      </div>
+          <div class="callout callout--info"><strong>TypeScript support is built-in.</strong> All public APIs are fully typed. The package ships declaration files alongside the compiled JS.</div>
+        </section>
 
-      <!-- ── PII-heavy form ── -->
-      <div id="panel-pii" class="demo-panel" role="tabpanel" hidden>
-        <div class="demo-panel-intro">
-          <h2>PII Heavy Form</h2>
-          <p>Pre-filled with personal data — email, phone, IBAN.
-          ScamShield detects multiple PII categories and blocks before submission.</p>
-          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
-            <span class="demo-expected-value is-warn">data_leakage</span></div>
-        </div>
-        <form id="form-pii" class="demo-form" novalidate>
-          <div class="demo-field">
-            <label for="pii-name">Full name</label>
-            <input type="text" id="pii-name" name="name" value="Thabo Nkosi" autocomplete="off" />
-          </div>
-          <div class="demo-field">
-            <label for="pii-email">Email</label>
-            <input type="email" id="pii-email" name="email"
-              value="thabo.nkosi@company.co.za" autocomplete="off" />
-          </div>
-          <div class="demo-field">
-            <label for="pii-phone">Phone</label>
-            <input type="text" id="pii-phone" name="phone"
-              value="+27 82 123 4567" autocomplete="off" />
-          </div>
-          <div class="demo-field">
-            <label for="pii-iban">IBAN (for refund)</label>
-            <input type="text" id="pii-iban" name="iban"
-              value="DE89 3704 0044 0532 0130 00" autocomplete="off" />
-          </div>
-          <div class="demo-field">
-            <label for="pii-message">Support message</label>
-            <textarea id="pii-message" name="message" rows="3">Please process the refund to my account — all details above are correct.</textarea>
-          </div>
-          <button type="submit" class="demo-btn demo-btn--danger">Submit (will be intercepted)</button>
-        </form>
-      </div>
+        <section id="quickstart" class="doc-section">
+          <h2>Quick Start</h2>
+          <p>Get up and running in under two minutes.</p>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <div class="step-body">
+                <h3>Initialise once</h3>
+                <p>Call <code>ScamShield.init()</code> once at the top of your app — before any forms render.</p>
+                <div class="code-block">
+                  <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='import { ScamShield } from "@scamshield/sdk-core";&#10;&#10;ScamShield.init({ mode: "strict", enableReplay: true });' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+                  <pre><code><span class="ck">import</span> { ScamShield } <span class="ck">from</span> <span class="cs">"@scamshield/sdk-core"</span>;
 
-      <!-- ── Developer secrets ── -->
-      <div id="panel-secrets" class="demo-panel" role="tabpanel" hidden>
-        <div class="demo-panel-intro">
-          <h2>Developer Secrets</h2>
-          <p>Simulates a developer pasting credentials into a support form.
-          Critical block — no override permitted.</p>
-          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
-            <span class="demo-expected-value is-block">credential_theft</span></div>
-        </div>
-        <form id="form-secrets" class="demo-form" novalidate>
-          <div class="demo-field">
-            <label for="sec-context">Bug description</label>
-            <textarea id="sec-context" name="context" rows="2"
-              placeholder="Describe the bug…">Getting a 401 on the Stripe webhook endpoint.</textarea>
+ScamShield.<span class="cf">init</span>({ mode: <span class="cs">"strict"</span>, enableReplay: <span class="ck">true</span> });</code></pre>
+                </div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <div class="step-body">
+                <h3>Protect your forms</h3>
+                <p>Pass a CSS selector or <code>HTMLFormElement</code>. ScamShield attaches a capture-phase listener that fires before any other handler.</p>
+                <div class="code-block">
+                  <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='ScamShield.protectForm("#payment-form", {&#10;  onBlocked: (result) => showError(result),&#10;  onWarning: (result) => showWarning(result),&#10;});' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+                  <pre><code>ScamShield.<span class="cf">protectForm</span>(<span class="cs">"#payment-form"</span>, {
+  onBlocked: (result) =&gt; <span class="cf">showError</span>(result),
+  onWarning: (result) =&gt; <span class="cf">showWarning</span>(result),
+});</code></pre>
+                </div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <div class="step-body">
+                <h3>Handle the result</h3>
+                <p>Your callback receives a <code>ScanResult</code> with risk level, detected categories, a leak preview, and an AI verdict.</p>
+                <div class="code-block">
+                  <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='function showError(result) {&#10;  console.log("Risk level:",   result.risk.level);&#10;  console.log("Categories:",  result.detection.categories);&#10;  console.log("AI label:",    result.aiRisk.label);&#10;  console.log("Leak preview:", result.leakPreview);&#10;}' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+                  <pre><code><span class="ck">function</span> <span class="cf">showError</span>(result) {
+  console.<span class="cf">log</span>(<span class="cs">"Risk level:"</span>,   result.risk.level);    <span class="cc">// "critical"</span>
+  console.<span class="cf">log</span>(<span class="cs">"Categories:"</span>,  result.detection.categories); <span class="cc">// ["secret"]</span>
+  console.<span class="cf">log</span>(<span class="cs">"AI label:"</span>,    result.aiRisk.label);    <span class="cc">// "credential_theft"</span>
+  console.<span class="cf">log</span>(<span class="cs">"Leak preview:"</span>, result.leakPreview);     <span class="cc">// masked values</span>
+}</code></pre>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="demo-field">
-            <label for="sec-payload">Payload / env snippet</label>
-            <textarea id="sec-payload" name="payload" rows="6">JWT_SECRET=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.secretpayload123456
+        </section>
+
+        <section id="how-it-works" class="doc-section">
+          <h2>How It Works</h2>
+          <p>When a form submits, ScamShield runs the input through a four-stage synchronous pipeline before the event can propagate.</p>
+          <div class="pipeline">
+            <div class="pipeline-step">
+              <div class="pipeline-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+              <div class="pipeline-name">Detection Engine</div>
+              <div class="pipeline-desc">40+ compiled regex rules scan for PII, credentials, financial data, and secrets.</div>
+            </div>
+            <div class="pipeline-arrow">&#8594;</div>
+            <div class="pipeline-step">
+              <div class="pipeline-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+              <div class="pipeline-name">Risk Scorer</div>
+              <div class="pipeline-desc">Matched categories carry weighted scores that compound to a 0–100 risk value.</div>
+            </div>
+            <div class="pipeline-arrow">&#8594;</div>
+            <div class="pipeline-step">
+              <div class="pipeline-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+              <div class="pipeline-name">AI Classifier</div>
+              <div class="pipeline-desc">Uses page title, form labels, and urgency language to assign a context-aware action label.</div>
+            </div>
+            <div class="pipeline-arrow">&#8594;</div>
+            <div class="pipeline-step">
+              <div class="pipeline-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+              <div class="pipeline-name">Policy Engine</div>
+              <div class="pipeline-desc">Mode thresholds (strict / balanced / permissive) determine the final action: allow, warn, block, or redact.</div>
+            </div>
+          </div>
+          <div class="callout callout--tip"><strong>Capture phase matters.</strong> The listener is registered with <code>{ capture: true }</code>, which means it fires before any <code>submit</code> listener added by React, Vue, or other frameworks.</div>
+        </section>
+
+        <section id="detection-categories" class="doc-section">
+          <h2>Detection Categories</h2>
+          <p>The detection engine classifies matches into the following categories, each with a base risk weight contributing to the overall score.</p>
+          <table class="doc-table">
+            <thead><tr><th>Category</th><th>Examples detected</th><th>Weight</th></tr></thead>
+            <tbody>
+              <tr><td><code>pii</code></td><td>Email addresses, phone numbers, national ID numbers</td><td>Medium</td></tr>
+              <tr><td><code>financial</code></td><td>Credit card numbers, IBANs, bank account numbers</td><td>High</td></tr>
+              <tr><td><code>secret</code></td><td>API keys, JWT secrets, database connection strings</td><td>Critical</td></tr>
+              <tr><td><code>credential</code></td><td>Passwords, auth tokens, bearer tokens</td><td>Critical</td></tr>
+              <tr><td><code>identity</code></td><td>Passport numbers, biometric identifiers</td><td>High</td></tr>
+              <tr><td><code>iban</code></td><td>IBAN bank codes (all countries)</td><td>High</td></tr>
+              <tr><td><code>credit_card</code></td><td>Visa, Mastercard, Amex card numbers</td><td>Critical</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="risk-levels" class="doc-section">
+          <h2>Risk &amp; Scoring</h2>
+          <p>The risk scorer produces a 0–100 score mapped to five levels. The policy engine converts the level into a final action based on the configured <code>mode</code>.</p>
+          <table class="doc-table">
+            <thead><tr><th>Level</th><th>Score</th><th>strict</th><th>balanced</th><th>permissive</th></tr></thead>
+            <tbody>
+              <tr><td><span class="level-badge level-safe">safe</span></td><td>0 – 24</td><td>allow</td><td>allow</td><td>allow</td></tr>
+              <tr><td><span class="level-badge level-low">low</span></td><td>25 – 49</td><td>warn</td><td>allow</td><td>allow</td></tr>
+              <tr><td><span class="level-badge level-medium">medium</span></td><td>50 – 69</td><td>warn</td><td>warn</td><td>allow</td></tr>
+              <tr><td><span class="level-badge level-high">high</span></td><td>70 – 84</td><td>block</td><td>warn</td><td>warn</td></tr>
+              <tr><td><span class="level-badge level-critical">critical</span></td><td>85 – 100</td><td>block</td><td>block</td><td>block</td></tr>
+            </tbody>
+          </table>
+          <div class="callout callout--warning"><strong>Critical + secret/credential/credit_card is always blocked</strong> regardless of mode. These combinations represent non-negotiable data loss scenarios.</div>
+        </section>
+
+        <section id="api-init" class="doc-section">
+          <h2><code>ScamShield.init(options?)</code></h2>
+          <p>Creates the singleton instance. Must be called before <code>protectForm()</code>, <code>autoProtect()</code>, or <code>getInstance()</code>.</p>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='ScamShield.init({&#10;  mode: "strict",&#10;  enableReplay: true,&#10;  onDetection: (result) => console.log("[ScamShield]", result),&#10;});' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+            <pre><code>ScamShield.<span class="cf">init</span>({
+  mode: <span class="cs">"strict"</span>,
+  enableReplay: <span class="ck">true</span>,
+  onDetection: (result) =&gt; console.<span class="cf">log</span>(<span class="cs">"[ScamShield]"</span>, result),
+});</code></pre>
+          </div>
+          <table class="doc-table">
+            <thead><tr><th>Option</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>mode</code></td><td><code>"strict" | "balanced" | "permissive"</code></td><td><code>"balanced"</code></td><td>Controls when warn / block thresholds trigger.</td></tr>
+              <tr><td><code>enableReplay</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Include masked leak preview in <code>ScanResult.leakPreview</code>.</td></tr>
+              <tr><td><code>onDetection</code></td><td><code>(result: ScanResult) =&gt; void</code></td><td>—</td><td>Global callback fired on every detection event.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="api-protect-form" class="doc-section">
+          <h2><code>ScamShield.protectForm(selector, options?)</code></h2>
+          <p>Attaches a capture-phase submit listener to the specified form. Returns a cleanup function that removes the listener.</p>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='const cleanup = ScamShield.protectForm("#contact-form", {&#10;  context: "contact-form",&#10;  onBlocked: (result) => showBlockedUI(result),&#10;  onWarning: (result) => showWarningBanner(result),&#10;  pageContext: {&#10;    pageTitle: document.title,&#10;    pageTextSnippet: document.body.innerText.slice(0, 300),&#10;    formLabels: ["email", "password", "card number"],&#10;  },&#10;});&#10;&#10;// Remove the listener later&#10;cleanup();' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+            <pre><code><span class="ck">const</span> cleanup = ScamShield.<span class="cf">protectForm</span>(<span class="cs">"#contact-form"</span>, {
+  context: <span class="cs">"contact-form"</span>,
+  onBlocked: (result) =&gt; <span class="cf">showBlockedUI</span>(result),
+  onWarning: (result) =&gt; <span class="cf">showWarningBanner</span>(result),
+  pageContext: {
+    pageTitle: document.title,
+    pageTextSnippet: document.body.innerText.<span class="cf">slice</span>(<span class="cn">0</span>, <span class="cn">300</span>),
+    formLabels: [<span class="cs">"email"</span>, <span class="cs">"password"</span>, <span class="cs">"card number"</span>],
+  },
+});
+
+<span class="cc">// Remove the listener later</span>
+<span class="cf">cleanup</span>();</code></pre>
+          </div>
+          <table class="doc-table">
+            <thead><tr><th>Option</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>onBlocked</code></td><td><code>(result: ScanResult) =&gt; void</code></td><td>Called when the score exceeds the block threshold. Submission is prevented automatically.</td></tr>
+              <tr><td><code>onWarning</code></td><td><code>(result: ScanResult) =&gt; void</code></td><td>Called when the score exceeds the warn threshold.</td></tr>
+              <tr><td><code>context</code></td><td><code>string</code></td><td>Identifier included in the result for logging.</td></tr>
+              <tr><td><code>pageContext</code></td><td><code>PageContext</code></td><td>Metadata fed to the AI classifier. Providing <code>pageTitle</code> and <code>formLabels</code> improves phishing detection.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="api-auto-protect" class="doc-section">
+          <h2><code>ScamShield.autoProtect(options?)</code></h2>
+          <p>Automatically protects every form currently in the DOM. Ideal for large applications where enumerating all forms individually is impractical.</p>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='ScamShield.autoProtect({&#10;  onBlocked: (result) => console.warn("[ScamShield] Blocked", result),&#10;  onWarning: (result) => console.info("[ScamShield] Warning", result),&#10;});' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+            <pre><code>ScamShield.<span class="cf">autoProtect</span>({
+  onBlocked: (result) =&gt; console.<span class="cf">warn</span>(<span class="cs">"[ScamShield] Blocked"</span>, result),
+  onWarning: (result) =&gt; console.<span class="cf">info</span>(<span class="cs">"[ScamShield] Warning"</span>, result),
+});</code></pre>
+          </div>
+          <div class="callout callout--info">Accepts the same options object as <code>protectForm()</code>. Options are applied to every form found at call time.</div>
+        </section>
+
+        <section id="api-scan" class="doc-section">
+          <h2><code>instance.scan(text, options?)</code></h2>
+          <p>Scan arbitrary text directly — useful for chat inputs, prompt editors, or any non-form context.</p>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='const shield = ScamShield.getInstance();&#10;&#10;promptInput.addEventListener("input", () => {&#10;  const result = shield.scan(promptInput.value, {&#10;    context: "ai-chat",&#10;    userAction: "prompt_send",&#10;  });&#10;&#10;  if (result.shouldBlock) {&#10;    sendButton.disabled = true;&#10;    showInlineWarning(result.detection.categories);&#10;  } else {&#10;    sendButton.disabled = false;&#10;  }&#10;});' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+            <pre><code><span class="ck">const</span> shield = ScamShield.<span class="cf">getInstance</span>();
+
+promptInput.<span class="cf">addEventListener</span>(<span class="cs">"input"</span>, () =&gt; {
+  <span class="ck">const</span> result = shield.<span class="cf">scan</span>(promptInput.value, {
+    context: <span class="cs">"ai-chat"</span>,
+    userAction: <span class="cs">"prompt_send"</span>,
+  });
+
+  <span class="ck">if</span> (result.shouldBlock) {
+    sendButton.disabled = <span class="ck">true</span>;
+    <span class="cf">showInlineWarning</span>(result.detection.categories);
+  } <span class="ck">else</span> {
+    sendButton.disabled = <span class="ck">false</span>;
+  }
+});</code></pre>
+          </div>
+          <table class="doc-table">
+            <thead><tr><th>Return field</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>isSafe</code></td><td><code>boolean</code></td><td>True when no sensitive data was found.</td></tr>
+              <tr><td><code>shouldBlock</code></td><td><code>boolean</code></td><td>True when the policy engine decides to block.</td></tr>
+              <tr><td><code>risk.score</code></td><td><code>number</code></td><td>0–100 composite risk score.</td></tr>
+              <tr><td><code>risk.level</code></td><td><code>RiskLevel</code></td><td><code>safe</code>, <code>low</code>, <code>medium</code>, <code>high</code>, or <code>critical</code>.</td></tr>
+              <tr><td><code>detection.categories</code></td><td><code>string[]</code></td><td>Array of matched category names.</td></tr>
+              <tr><td><code>aiRisk.label</code></td><td><code>AiLabel</code></td><td><code>safe</code>, <code>data_leakage</code>, <code>credential_theft</code>, or <code>scam_form</code>.</td></tr>
+              <tr><td><code>aiRisk.explanation</code></td><td><code>string[]</code></td><td>Human-readable reasons for the AI verdict.</td></tr>
+              <tr><td><code>leakPreview</code></td><td><code>ReplayPreviewItem[]</code></td><td>Masked preview of exposed data (requires <code>enableReplay: true</code>).</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="api-protect-fetch" class="doc-section">
+          <h2><code>ScamShield.protectFetch(url, init?, options?)</code></h2>
+          <p>A drop-in replacement for <code>fetch()</code> that scans the request body before sending. Returns <code>null</code> if the request is blocked.</p>
+          <div class="code-block">
+            <div class="code-header"><span class="code-lang">typescript</span><button class="copy-btn" data-copy='const response = await ScamShield.protectFetch(&#10;  "/api/chat",&#10;  {&#10;    method: "POST",&#10;    headers: { "Content-Type": "application/json" },&#10;    body: JSON.stringify({ message: userMessage }),&#10;  },&#10;  {&#10;    onBlocked: (result) => {&#10;      toast.error("Message contains sensitive data and was not sent.");&#10;    },&#10;  }&#10;);&#10;&#10;if (response) {&#10;  const data = await response.json();&#10;  renderReply(data);&#10;}' title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+            <pre><code><span class="ck">const</span> response = <span class="ck">await</span> ScamShield.<span class="cf">protectFetch</span>(
+  <span class="cs">"/api/chat"</span>,
+  {
+    method: <span class="cs">"POST"</span>,
+    headers: { <span class="cs">"Content-Type"</span>: <span class="cs">"application/json"</span> },
+    body: JSON.<span class="cf">stringify</span>({ message: userMessage }),
+  },
+  {
+    onBlocked: (result) =&gt; {
+      toast.<span class="cf">error</span>(<span class="cs">"Message contains sensitive data and was not sent."</span>);
+    },
+  }
+);
+
+<span class="ck">if</span> (response) {
+  <span class="ck">const</span> data = <span class="ck">await</span> response.<span class="cf">json</span>();
+  <span class="cf">renderReply</span>(data);
+}</code></pre>
+          </div>
+        </section>
+
+        <section id="live-demo" class="doc-section demo-section">
+          <h2>Live Demo</h2>
+          <p>Try the SDK directly in your browser. Each tab demonstrates a different detection scenario. Open DevTools &rarr; Network to verify <strong>zero outbound requests</strong> — all processing is client-side.</p>
+
+          <div class="demo-shell">
+            <div class="demo-tab-bar" role="tablist" aria-label="Demo scenarios">
+              <button role="tab" class="demo-tab active" data-tab="safe" aria-controls="panel-safe" aria-selected="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                Safe Input
+              </button>
+              <button role="tab" class="demo-tab" data-tab="pii" aria-controls="panel-pii" aria-selected="false">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                PII Heavy
+              </button>
+              <button role="tab" class="demo-tab" data-tab="secrets" aria-controls="panel-secrets" aria-selected="false">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Dev Secrets
+              </button>
+              <button role="tab" class="demo-tab" data-tab="phishing" aria-controls="panel-phishing" aria-selected="false">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Phishing Sim
+              </button>
+            </div>
+
+            <div class="demo-body">
+              <div class="demo-forms-wrap">
+
+                <div id="panel-safe" role="tabpanel" class="demo-panel active">
+                  <div class="scenario-header">
+                    <div class="scenario-meta"><h3>Safe Input</h3><p>Submit anything without PII or credentials. ScamShield only fires when sensitive data is actually present.</p></div>
+                    <div class="scenario-verdict"><span class="verdict-label">Expected</span><span class="verdict-pill verdict--safe">safe</span></div>
+                  </div>
+                  <form id="form-safe" class="demo-form" novalidate>
+                    <div class="field"><label for="safe-name">Full name</label><input type="text" id="safe-name" name="name" placeholder="e.g. Thabo Nkosi" autocomplete="off" /></div>
+                    <div class="field"><label for="safe-message">Message</label><textarea id="safe-message" name="message" rows="4" placeholder="Type anything — no personal data, no API keys…"></textarea></div>
+                    <button type="submit" class="btn btn--primary">Submit safely</button>
+                  </form>
+                </div>
+
+                <div id="panel-pii" role="tabpanel" class="demo-panel">
+                  <div class="scenario-header">
+                    <div class="scenario-meta"><h3>PII Heavy Form</h3><p>Pre-filled with personal data — email, phone, IBAN. ScamShield detects multiple PII categories and blocks before submission.</p></div>
+                    <div class="scenario-verdict"><span class="verdict-label">Expected</span><span class="verdict-pill verdict--warn">data_leakage</span></div>
+                  </div>
+                  <form id="form-pii" class="demo-form" novalidate>
+                    <div class="field"><label for="pii-name">Full name</label><input type="text" id="pii-name" name="name" value="Thabo Nkosi" autocomplete="off" /></div>
+                    <div class="field"><label for="pii-email">Email</label><input type="email" id="pii-email" name="email" value="thabo.nkosi@company.co.za" autocomplete="off" /></div>
+                    <div class="field"><label for="pii-phone">Phone</label><input type="text" id="pii-phone" name="phone" value="+27 82 123 4567" autocomplete="off" /></div>
+                    <div class="field"><label for="pii-iban">IBAN (for refund)</label><input type="text" id="pii-iban" name="iban" value="DE89 3704 0044 0532 0130 00" autocomplete="off" /></div>
+                    <div class="field"><label for="pii-message">Support message</label><textarea id="pii-message" name="message" rows="3">Please process the refund to my account — all details above are correct.</textarea></div>
+                    <button type="submit" class="btn btn--danger">Submit (will be intercepted)</button>
+                  </form>
+                </div>
+
+                <div id="panel-secrets" role="tabpanel" class="demo-panel">
+                  <div class="scenario-header">
+                    <div class="scenario-meta"><h3>Developer Secrets</h3><p>Simulates a developer pasting production credentials into a support ticket. Critical block — no override permitted.</p></div>
+                    <div class="scenario-verdict"><span class="verdict-label">Expected</span><span class="verdict-pill verdict--block">credential_theft</span></div>
+                  </div>
+                  <form id="form-secrets" class="demo-form" novalidate>
+                    <div class="field"><label for="sec-context">Bug description</label><textarea id="sec-context" name="context" rows="2" placeholder="Describe the bug…">Getting a 401 on the Stripe webhook endpoint.</textarea></div>
+                    <div class="field"><label for="sec-payload">Payload / env snippet</label><textarea id="sec-payload" name="payload" rows="6">JWT_SECRET=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.secretpayload123456
 STRIPE_SECRET=sk_live_51Jx9abcDEFGHIJKLMNOPQRSTUVWXYZ1234567890
-DATABASE_URL=postgresql://admin:S3cur3P@ssw0rd@db.prod.internal:5432/app</textarea>
-          </div>
-          <button type="submit" class="demo-btn demo-btn--danger">Submit (critical block — no override)</button>
-        </form>
-      </div>
+DATABASE_URL=postgresql://admin:S3cur3P@ssw0rd@db.prod.internal:5432/app</textarea></div>
+                    <button type="submit" class="btn btn--danger">Submit (critical block)</button>
+                  </form>
+                </div>
 
-      <!-- ── Phishing simulation ── -->
-      <div id="panel-phishing" class="demo-panel" role="tabpanel" hidden>
-        <div class="demo-panel-intro">
-          <h2>Phishing Simulation</h2>
-          <p>Simulates a fake banking page with urgency language and credential-harvesting
-          form labels. ScamShield's AI context classifier detects the scam form pattern
-          even before the user clicks submit.</p>
-          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
-            <span class="demo-expected-value is-block">scam_form</span></div>
-        </div>
-        <div class="demo-scam-banner">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-            <line x1="12" y1="9" x2="12" y2="13"/>
-            <line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-          <strong>Simulated page context injected:</strong>
-          title = "URGENT: Your FNB account has been suspended — Verify now"
-          · form labels = password, ID number, card number
-        </div>
-        <form id="form-phishing" class="demo-form" novalidate>
-          <div class="demo-field">
-            <label for="phish-email">Email address</label>
-            <input type="email" id="phish-email" name="email"
-              value="thabo.nkosi@company.co.za" autocomplete="off" />
-          </div>
-          <div class="demo-field">
-            <label for="phish-phone">Phone number</label>
-            <input type="text" id="phish-phone" name="phone"
-              value="+27 82 123 4567" autocomplete="off" />
-          </div>
-          <div class="demo-field">
-            <label for="phish-password">Password</label>
-            <input type="text" id="phish-password" name="password"
-              value="MyBank@Pass123" autocomplete="off" />
-          </div>
-          <div class="demo-field">
-            <label for="phish-id">ID Number</label>
-            <input type="text" id="phish-id" name="id_number"
-              value="8501015800089" autocomplete="off" />
-          </div>
-          <button type="submit" class="demo-btn demo-btn--danger">Verify Account (will be blocked)</button>
-        </form>
-      </div>
+                <div id="panel-phishing" role="tabpanel" class="demo-panel">
+                  <div class="scenario-header">
+                    <div class="scenario-meta"><h3>Phishing Simulation</h3><p>Fake banking page with urgency language and credential-harvesting labels. The AI classifier detects the scam pattern from page context.</p></div>
+                    <div class="scenario-verdict"><span class="verdict-label">Expected</span><span class="verdict-pill verdict--block">scam_form</span></div>
+                  </div>
+                  <div class="phishing-banner">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <div><strong>Injected page context</strong><span>title: "URGENT: Your FNB account has been suspended" &middot; labels: password, ID number, card number</span></div>
+                  </div>
+                  <form id="form-phishing" class="demo-form" novalidate>
+                    <div class="field"><label for="phish-email">Email address</label><input type="email" id="phish-email" name="email" value="thabo.nkosi@company.co.za" autocomplete="off" /></div>
+                    <div class="field"><label for="phish-phone">Phone number</label><input type="text" id="phish-phone" name="phone" value="+27 82 123 4567" autocomplete="off" /></div>
+                    <div class="field"><label for="phish-password">Password</label><input type="text" id="phish-password" name="password" value="MyBank@Pass123" autocomplete="off" /></div>
+                    <div class="field"><label for="phish-id">ID Number</label><input type="text" id="phish-id" name="id_number" value="8501015800089" autocomplete="off" /></div>
+                    <button type="submit" class="btn btn--danger">Verify Account (will be blocked)</button>
+                  </form>
+                </div>
 
-      <!-- ── Result panel ── -->
-      <div id="result-panel" class="demo-result-panel" hidden>
-        <div class="demo-result-header">
-          <span id="result-icon" aria-hidden="true"></span>
-          <h3 id="result-title"></h3>
-        </div>
-        <div id="result-body"></div>
-      </div>
-    </main>
+              </div>
+
+              <div class="demo-result-wrap">
+                <div id="result-placeholder" class="result-placeholder">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <p>Submit a form to see the live SDK response</p>
+                  <span>All detection runs client-side — zero network requests</span>
+                </div>
+                <div id="result-panel" class="result-panel" hidden>
+                  <div class="result-header">
+                    <span id="result-icon" aria-hidden="true"></span>
+                    <h3 id="result-title"></h3>
+                  </div>
+                  <div id="result-body"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <footer class="doc-footer">
+          <p>ScamShield SDK &mdash; MIT licence &middot; All detection runs client-side &middot; No telemetry</p>
+        </footer>
+
+      </main>
+    </div>
 
     <script type="module" src="./src/main.ts"></script>
   </body>

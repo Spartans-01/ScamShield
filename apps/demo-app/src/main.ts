@@ -20,35 +20,88 @@ function isOverridable(result: ScanResult): boolean {
   );
 }
 
-// ── Tab switching ─────────────────────────────────────────────────────────────
+// ── Demo scenario tabs ───────────────────────────────────────────────────────
 
-document.querySelectorAll<HTMLButtonElement>(".demo-tab").forEach((tab) => {
+document.querySelectorAll<HTMLButtonElement>("[role='tab'][data-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
-    document.querySelectorAll(".demo-tab").forEach((t) => {
-      t.classList.remove("is-active");
+    document.querySelectorAll(".demo-tab-bar [role='tab']").forEach((t) => {
+      t.classList.remove("active");
       t.setAttribute("aria-selected", "false");
     });
     document.querySelectorAll<HTMLElement>(".demo-panel").forEach((p) => {
-      p.classList.remove("is-active");
-      p.hidden = true;
+      p.classList.remove("active");
     });
-    tab.classList.add("is-active");
+    tab.classList.add("active");
     tab.setAttribute("aria-selected", "true");
-    const panel = document.getElementById(`panel-${tab.dataset.tab}`);
-    if (panel) {
-      panel.classList.add("is-active");
-      panel.hidden = false;
-    }
+    const panelId = tab.getAttribute("aria-controls");
+    if (panelId) document.getElementById(panelId)?.classList.add("active");
     hideResult();
   });
 });
 
+// ── Package manager tabs ──────────────────────────────────────────────────────
+
+document.querySelectorAll<HTMLButtonElement>("[data-pkg]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const group = btn.closest(".pkg-tabs");
+    if (!group) return;
+    group.querySelectorAll("[data-pkg]").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    const pkg = btn.dataset.pkg!;
+    // Find the parent pkg-tab-group and toggle blocks inside it
+    const tabGroup = group.closest(".pkg-tab-group");
+    if (tabGroup) {
+      tabGroup.querySelectorAll<HTMLElement>("[data-pkg-block]").forEach((block) => {
+        block.hidden = block.dataset.pkgBlock !== pkg;
+      });
+    }
+  });
+});
+
+// ── Copy to clipboard ─────────────────────────────────────────────────────────
+
+document.querySelectorAll<HTMLButtonElement>(".copy-btn[data-copy]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const text = btn.dataset.copy!;
+    try {
+      await navigator.clipboard.writeText(text);
+      const orig = btn.innerHTML;
+      btn.textContent = "✓";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.innerHTML = orig; btn.classList.remove("copied"); }, 1800);
+    } catch { /* silent */ }
+  });
+});
+
+// ── Sidebar active link tracking ──────────────────────────────────────────────
+
+const sidebarLinks = document.querySelectorAll<HTMLAnchorElement>(".sidebar-link[href^='#']");
+const sectionObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        sidebarLinks.forEach((l) => l.classList.remove("active"));
+        document
+          .querySelector<HTMLAnchorElement>(`.sidebar-link[href="#${entry.target.id}"]`)
+          ?.classList.add("active");
+      }
+    });
+  },
+  { rootMargin: "-20% 0% -70% 0%", threshold: 0 },
+);
+document.querySelectorAll<HTMLElement>(".doc-section[id]").forEach((s) => sectionObserver.observe(s));
+
 // ── Result rendering ──────────────────────────────────────────────────────────
 
-function hideResult() {
-  const panel = document.getElementById("result-panel") as HTMLElement;
-  panel.hidden = true;
-  panel.classList.remove("is-safe", "is-warn", "is-block");
+function hideResult(): void {
+  const panel = document.getElementById("result-panel");
+  if (panel) { panel.hidden = true; panel.className = "result-panel"; }
+  const placeholder = document.getElementById("result-placeholder");
+  if (placeholder) placeholder.hidden = false;
 }
 
 function aiLabelClass(label: string): string {
@@ -58,13 +111,15 @@ function aiLabelClass(label: string): string {
 }
 
 function showResult(result: ScanResult): void {
+  const placeholder = document.getElementById("result-placeholder");
+  if (placeholder) placeholder.hidden = true;
   const panel = document.getElementById("result-panel") as HTMLElement;
   const icon = document.getElementById("result-icon") as HTMLElement;
   const title = document.getElementById("result-title") as HTMLElement;
   const body = document.getElementById("result-body") as HTMLElement;
 
   panel.hidden = false;
-  panel.classList.remove("is-safe", "is-warn", "is-block");
+  panel.className = "result-panel";
 
   if (result.isSafe) {
     panel.classList.add("is-safe");

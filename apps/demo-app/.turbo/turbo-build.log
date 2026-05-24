@@ -7,7 +7,7 @@ transforming...
 [32m✓[39m 20 modules transformed.
 rendering chunks...
 computing gzip size...
-[2mdist/[22m[32mindex.html                 [39m[1m[2m11.28 kB[22m[1m[22m[2m │ gzip: 2.86 kB[22m
-[2mdist/[22m[35massets/index-m9hklZmq.css  [39m[1m[2m 9.13 kB[22m[1m[22m[2m │ gzip: 2.26 kB[22m
-[2mdist/[22m[36massets/index-BaqEeS3k.js   [39m[1m[2m24.70 kB[22m[1m[22m[2m │ gzip: 9.31 kB[22m
-[32m✓ built in 752ms[39m
+[2mdist/[22m[32mindex.html                 [39m[1m[2m42.25 kB[22m[1m[22m[2m │ gzip: 8.85 kB[22m
+[2mdist/[22m[35massets/index-DrTTnb4s.css  [39m[1m[2m20.00 kB[22m[1m[22m[2m │ gzip: 4.29 kB[22m
+[2mdist/[22m[36massets/index-D2R6uWSF.js   [39m[1m[2m25.98 kB[22m[1m[22m[2m │ gzip: 9.68 kB[22m
+[32m✓ built in 208ms[39m
