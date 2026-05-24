@@ -46,7 +46,9 @@ async function init() {
   const versionEl = document.getElementById("versionLabel");
   if (versionEl) versionEl.textContent = `v${chrome.runtime.getManifest().version}`;
 
-  const { authToken, serverUrl } = await chrome.storage.local.get(["authToken", "serverUrl"]);
+  const _stored = await chrome.storage.local.get(["authToken", "serverUrl"]);
+  const authToken = _stored.authToken as string | undefined;
+  const serverUrl = (_stored.serverUrl as string | undefined) ?? "http://localhost:3000";
 
   setStatus(!!authToken);
 
@@ -54,7 +56,7 @@ async function init() {
     document.getElementById("dashboardSection")!.style.display = "block";
     const btn = document.getElementById("dashboardBtn")!;
     btn.addEventListener("click", () => {
-      chrome.tabs.create({ url: serverUrl || "http://localhost:3000" });
+      chrome.tabs.create({ url: serverUrl });
     });
   } else {
     document.getElementById("connectSection")!.style.display = "block";

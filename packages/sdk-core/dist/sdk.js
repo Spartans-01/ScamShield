@@ -2,72 +2,154 @@ import { detect } from "@scamshield/detection-engine";
 import { evaluatePolicies } from "@scamshield/policy-engine";
 import { calculateRisk } from "@scamshield/risk-engine";
 import { buildLeakReplayPreview } from "@scamshield/replay-engine";
-import { protectForm } from "./protect-form";
+import { protectForm as protectFormFn } from "./protect-form";
+import { fallbackClassifyRisk } from "./ai-fallback";
 /**
  * ScamShield SDK
  *
- * Embed data-leak prevention into any web application.
+ * Protects web applications from data leaks, credential theft, and scam forms
+ * before sensitive data leaves the browser.
  *
+ * ## Static API (recommended — singleton per page)
  * ```ts
  * import { ScamShield } from "@scamshield/sdk-core";
  *
- * const shield = new ScamShield({ policies: [] });
+ * ScamShield.init({ mode: "strict", enableReplay: true });
  *
- * // Scan a string
+ * ScamShield.protectForm("#login-form");
+ * ScamShield.protectForm("#payment-form");
+ * ```
+ *
+ * ## Instance API (for testing or multiple configs)
+ * ```ts
+ * const shield = new ScamShield({ policies: myPolicies });
  * const result = shield.scan(userInput);
  * if (result.shouldBlock) { ... }
- *
- * // Protect a form element
- * const cleanup = shield.protectForm(formEl, { context: "support-ticket", onBlocked: ... });
- *
- * // Auto-protect all forms on the page
- * const cleanup = shield.autoProtect({ onBlocked: ... });
  * ```
  */
 export class ScamShield {
+    /**
+     * Initialise the ScamShield singleton.
+     * Call once on page load. Returns the instance for optional chaining.
+     *
+     * ```ts
+     * ScamShield.init({ mode: "strict", enableReplay: true });
+     * ScamShield.protectForm("#payment-form");
+     * ```
+     */
+    static init(options = {}) {
+        ScamShield._instance = new ScamShield(options);
+        return ScamShield._instance;
+    }
+    /** Returns the active singleton or throws if init() has not been called. */
+    static getInstance() {
+        if (!ScamShield._instance) {
+            throw new Error("[ScamShield] Not initialised. Call ScamShield.init() before using static methods.");
+        }
+        return ScamShield._instance;
+    }
+    /**
+     * Static protectForm — delegates to the singleton instance.
+     * Accepts a CSS selector string or a direct HTMLFormElement reference.
+     *
+     * ```ts
+     * ScamShield.protectForm("#login-form");
+     * ScamShield.protectForm("#payment-form", { onBlocked: (r) => showWarning(r) });
+     * ```
+     */
+    static protectForm(selector, options) {
+        return ScamShield.getInstance().protectForm(selector, options);
+    }
+    /**
+     * Static autoProtect — protects all forms currently in the DOM.
+     * Returns a cleanup function that removes all listeners.
+     */
+    static autoProtect(options) {
+        return ScamShield.getInstance().autoProtect(options);
+    }
     constructor(options = {}) {
+        this._mode = options.mode ?? "strict";
+        this._onDetection = options.onDetection;
         this._config = {
             policies: options.policies ?? [],
             customPatterns: options.customPatterns ?? [],
             settings: {
-                storeRedactedPreview: false,
+                storeRedactedPreview: options.enableReplay ?? false,
                 enabledTools: [],
             },
         };
     }
+    // ── scan() ────────────────────────────────────────────────────────────────
     /**
      * Scan a text string for sensitive data.
      *
      * All processing is synchronous and client-side.
-     * No network requests are made.
-     * Raw matched values are masked before being returned.
+     * No network requests are made. Raw matched values are masked in leakPreview.
+     *
+     * ```ts
+     * const result = shield.scan(formText, { context: "payment-form" });
+     * if (result.shouldBlock) showWarning(result);
+     * ```
+     *
+     * @param text    Text to scan.
+     * @param options String shorthand for `context`, or full ScanOptions.
      */
-    scan(text, context = "default") {
+    scan(text, options) {
+        const opts = typeof options === "string" ? { context: options } : (options ?? {});
+        const context = opts.context ?? "default";
         const detection = detect(text, this._config.customPatterns, []);
         const risk = calculateRisk(detection, context);
         const policy = evaluatePolicies(detection, this._config.policies, context);
         const leakPreview = buildLeakReplayPreview(detection.matches);
-        return {
+        const aiRisk = fallbackClassifyRisk(detection, opts);
+        const shouldBlock = this._computeShouldBlock(policy.finalAction, risk.recommendation, aiRisk);
+        const result = {
             detection,
             risk,
             policy,
+            aiRisk,
             leakPreview,
             isSafe: detection.matches.length === 0,
-            shouldBlock: policy.finalAction === "block" || risk.recommendation === "block",
+            shouldBlock,
         };
+        if (detection.matches.length > 0) {
+            this._onDetection?.(result);
+        }
+        return result;
     }
+    // ── protectForm() ─────────────────────────────────────────────────────────
     /**
-     * Intercept a `<form>` submit event and scan all text fields before submission.
+     * Intercept a form's submit event and scan all text fields before submission.
      *
+     * Accepts a CSS selector string or an HTMLFormElement directly.
      * Returns a cleanup function — call it to stop protecting the form.
-     */
-    protectForm(form, options = {}) {
-        return protectForm(form, options, this);
-    }
-    /**
-     * Auto-discover and protect all `<form>` elements currently on the page.
      *
-     * Returns a cleanup function — call it to remove all listeners at once.
+     * ```ts
+     * const cleanup = shield.protectForm("#login-form", {
+     *   onBlocked: (result) => showErrorUI(result),
+     * });
+     * // later:
+     * cleanup();
+     * ```
+     */
+    protectForm(selector, options = {}) {
+        const form = typeof selector === "string"
+            ? document.querySelector(selector)
+            : selector;
+        if (!form) {
+            console.warn(`[ScamShield] protectForm: no element found for selector "${String(selector)}"`);
+            return () => { };
+        }
+        return protectFormFn(form, options, this);
+    }
+    // ── autoProtect() ─────────────────────────────────────────────────────────
+    /**
+     * Auto-discover and protect all <form> elements currently in the DOM.
+     * Returns a single cleanup function that removes all listeners at once.
+     *
+     * ```ts
+     * const cleanup = shield.autoProtect({ onBlocked: (r) => console.warn(r) });
+     * ```
      */
     autoProtect(options = {}) {
         const cleanups = [];
@@ -76,5 +158,70 @@ export class ScamShield {
         });
         return () => cleanups.forEach((fn) => fn());
     }
+    // ── protectFetch() ────────────────────────────────────────────────────────
+    /**
+     * Scan a fetch request body before sending. Returns `null` if blocked,
+     * or the original `Response` if allowed.
+     *
+     * Works with string bodies, JSON, FormData, and URLSearchParams.
+     *
+     * ```ts
+     * const response = await shield.protectFetch("/api/submit", {
+     *   method: "POST",
+     *   body: JSON.stringify(payload),
+     *   headers: { "Content-Type": "application/json" },
+     * }, {
+     *   context: "api-submit",
+     *   onBlocked: (result) => showErrorToUser(result),
+     * });
+     *
+     * if (!response) return; // request was blocked
+     * ```
+     */
+    async protectFetch(url, init = {}, options) {
+        const bodyText = this._extractBodyText(init.body);
+        if (!bodyText.trim()) {
+            return fetch(url, init);
+        }
+        const result = this.scan(bodyText, { context: options?.context ?? url, userAction: "form_submit" });
+        if (result.shouldBlock) {
+            options?.onBlocked?.(result);
+            return null;
+        }
+        return fetch(url, init);
+    }
+    // ── Private helpers ───────────────────────────────────────────────────────
+    _computeShouldBlock(policyAction, riskRecommendation, aiRisk) {
+        if (this._mode === "warn-only" || this._mode === "monitor")
+            return false;
+        // Policy or risk engine says block
+        if (policyAction === "block" || riskRecommendation === "block")
+            return true;
+        // AI engine: high-confidence dangerous labels also trigger block
+        if (aiRisk.confidence >= 0.8 &&
+            (aiRisk.label === "credential_theft" || aiRisk.label === "scam_form") &&
+            aiRisk.score >= 80) {
+            return true;
+        }
+        return false;
+    }
+    _extractBodyText(body) {
+        if (typeof body === "string")
+            return body;
+        if (body instanceof FormData) {
+            const pairs = [];
+            body.forEach((val, key) => {
+                if (typeof val === "string")
+                    pairs.push(`${key}=${val}`);
+            });
+            return pairs.join("\n");
+        }
+        if (body instanceof URLSearchParams) {
+            return body.toString();
+        }
+        return "";
+    }
 }
+// ── Singleton ─────────────────────────────────────────────────────────────
+ScamShield._instance = null;
 //# sourceMappingURL=sdk.js.map

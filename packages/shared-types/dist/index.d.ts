@@ -186,6 +186,65 @@ export interface ReplayPreviewItem {
     /** Potential consequence if this data had been transmitted. */
     possibleImpact: string;
 }
+/**
+ * Full context of the user action being evaluated.
+ * Produced by the extension content script or the SDK before calling classifyActionRisk().
+ */
+export interface ActionRiskContext {
+    /** Full URL (or logical ID) of the destination. */
+    destinationUrl: string;
+    /** document.title of the current page. */
+    pageTitle?: string;
+    /** First ~500 chars of visible page body text for urgency/brand scanning. */
+    pageTextSnippet?: string;
+    /** Text content of all <label> elements near the form being submitted. */
+    formLabels?: string[];
+    /** detectionResult.categories — which PII/secret categories were found. */
+    detectedCategories: string[];
+    /** Total number of distinct sensitive matches. */
+    matchCount: number;
+    /** The type of user action that triggered the scan. */
+    userAction: "prompt_send" | "form_submit" | "link_click";
+    /** Signals collected from user behaviour. */
+    behaviorSignals: {
+        /** User pasted text rather than typing character-by-character. */
+        pastedSensitiveData?: boolean;
+        /** User hit submit within 3 seconds of page load. */
+        fastSubmit?: boolean;
+    };
+}
+/**
+ * Output of classifyActionRisk() — the AI engine verdict.
+ */
+export interface AiActionRisk {
+    /** 0 = safe, 100 = maximum risk. */
+    score: number;
+    /**
+     * safe               — no significant signals
+     * data_leakage       — sensitive data sent to an untrusted destination
+     * credential_theft   — destination looks like a credential-harvesting page
+     * scam_form          — form shows signs of being a fake/impersonation page
+     * suspicious_link    — URL contains phishing/redirect signals
+     */
+    label: "safe" | "data_leakage" | "credential_theft" | "scam_form" | "suspicious_link";
+    /** 0–1 confidence in the assigned label. */
+    confidence: number;
+    /** Human-readable reasons shown in the overlay/UI "Why?" section. */
+    explanation: string[];
+}
+/**
+ * Unified decision object consumed by the extension overlay, SDK result, demo UI,
+ * and email warning. Combines output from all engine layers.
+ */
+export interface ScamShieldDecision {
+    finalAction: "allow" | "warn" | "block" | "redact";
+    score: number;
+    level: RiskLevel;
+    aiLabel: AiActionRisk["label"];
+    confidence: number;
+    reasons: string[];
+    leakPreview: ReplayPreviewItem[];
+}
 export interface AdapterContext {
     toolId: string;
     domain: string;

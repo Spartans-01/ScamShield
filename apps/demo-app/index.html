@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ScamShield SDK — Live Demo</title>
-    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
     <!-- ── Header ── -->
@@ -20,26 +20,37 @@
         <span class="demo-badge">LIVE DEMO</span>
       </div>
       <p class="demo-tagline">
+        <strong>AI Human-Action Firewall</strong> — protects forms before data leaves the browser.
         All detection runs <strong>client-side</strong>. Nothing is sent to a server.
-        Type in any field and watch the scanner respond in real time.
       </p>
     </header>
+
+    <!-- ── Integration snippet ── -->
+    <div class="demo-integration">
+      <div class="demo-integration-label">Integration — 3 lines of code</div>
+      <pre class="demo-integration-code"><span class="code-import">import</span> { ScamShield } <span class="code-import">from</span> <span class="code-string">"@scamshield/sdk-core"</span>;
+
+ScamShield.<span class="code-fn">init</span>({ mode: <span class="code-string">"strict"</span>, enableReplay: <span class="code-kw">true</span> });
+
+ScamShield.<span class="code-fn">protectForm</span>(<span class="code-string">"#payment-form"</span>);
+ScamShield.<span class="code-fn">protectForm</span>(<span class="code-string">"#login-form"</span>, { onBlocked: (r) =&gt; showWarning(r) });</pre>
+    </div>
 
     <!-- ── Tabs ── -->
     <main class="demo-main">
       <nav class="demo-tabs" role="tablist" aria-label="Demo scenarios">
         <button class="demo-tab is-active" role="tab" aria-selected="true"
           aria-controls="panel-safe" data-tab="safe">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="20 6 9 17 4 12"/>
           </svg>
           Safe Input
         </button>
         <button class="demo-tab" role="tab" aria-selected="false"
           aria-controls="panel-pii" data-tab="pii">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
             <circle cx="12" cy="7" r="4"/>
           </svg>
@@ -47,21 +58,33 @@
         </button>
         <button class="demo-tab" role="tab" aria-selected="false"
           aria-controls="panel-secrets" data-tab="secrets">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0
-              0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
           Developer Secrets
         </button>
+        <button class="demo-tab" role="tab" aria-selected="false"
+          aria-controls="panel-phishing" data-tab="phishing">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          Phishing Sim
+        </button>
       </nav>
 
-      <!-- ── Safe form panel ── -->
+      <!-- ── Safe form ── -->
       <div id="panel-safe" class="demo-panel is-active" role="tabpanel">
         <div class="demo-panel-intro">
           <h2>Safe Input</h2>
-          <p>Submit anything here — no PII, no credentials. Demonstrates that ScamShield
-          only fires when real sensitive data is present.</p>
+          <p>Submit anything without PII or credentials.
+          Demonstrates that ScamShield only fires when real sensitive data is present.</p>
+          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
+            <span class="demo-expected-value is-safe">safe</span></div>
         </div>
         <form id="form-safe" class="demo-form" novalidate>
           <div class="demo-field">
@@ -78,63 +101,111 @@
         </form>
       </div>
 
-      <!-- ── PII-heavy form panel ── -->
+      <!-- ── PII-heavy form ── -->
       <div id="panel-pii" class="demo-panel" role="tabpanel" hidden>
         <div class="demo-panel-intro">
           <h2>PII Heavy Form</h2>
-          <p>Pre-filled with personal data — name, email, phone, IBAN.
-          Demonstrates ScamShield catching multiple PII categories before submission.</p>
+          <p>Pre-filled with personal data — email, phone, IBAN.
+          ScamShield detects multiple PII categories and blocks before submission.</p>
+          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
+            <span class="demo-expected-value is-warn">data_leakage</span></div>
         </div>
         <form id="form-pii" class="demo-form" novalidate>
           <div class="demo-field">
             <label for="pii-name">Full name</label>
-            <input type="text" id="pii-name" name="name" value="Thabo Nkosi"
-              autocomplete="off" />
+            <input type="text" id="pii-name" name="name" value="Thabo Nkosi" autocomplete="off" />
           </div>
           <div class="demo-field">
             <label for="pii-email">Email</label>
-            <input type="email" id="pii-email" name="email" value="thabo.nkosi@company.co.za"
-              autocomplete="off" />
+            <input type="email" id="pii-email" name="email"
+              value="thabo.nkosi@company.co.za" autocomplete="off" />
           </div>
           <div class="demo-field">
             <label for="pii-phone">Phone</label>
-            <input type="text" id="pii-phone" name="phone" value="+27 82 123 4567"
-              autocomplete="off" />
+            <input type="text" id="pii-phone" name="phone"
+              value="+27 82 123 4567" autocomplete="off" />
           </div>
           <div class="demo-field">
             <label for="pii-iban">IBAN (for refund)</label>
-            <input type="text" id="pii-iban" name="iban" value="DE89 3704 0044 0532 0130 00"
-              autocomplete="off" />
+            <input type="text" id="pii-iban" name="iban"
+              value="DE89 3704 0044 0532 0130 00" autocomplete="off" />
           </div>
           <div class="demo-field">
             <label for="pii-message">Support message</label>
-            <textarea id="pii-message" name="message" rows="3">
-Please process the refund to my account — all details above are correct.</textarea>
+            <textarea id="pii-message" name="message" rows="3">Please process the refund to my account — all details above are correct.</textarea>
           </div>
           <button type="submit" class="demo-btn demo-btn--danger">Submit (will be intercepted)</button>
         </form>
       </div>
 
-      <!-- ── Developer secrets panel ── -->
+      <!-- ── Developer secrets ── -->
       <div id="panel-secrets" class="demo-panel" role="tabpanel" hidden>
         <div class="demo-panel-intro">
           <h2>Developer Secrets</h2>
-          <p>Simulates a developer accidentally pasting credentials into an AI chat or
-          support form. ScamShield blocks this at critical risk — no override permitted.</p>
+          <p>Simulates a developer pasting credentials into a support form.
+          Critical block — no override permitted.</p>
+          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
+            <span class="demo-expected-value is-block">credential_theft</span></div>
         </div>
         <form id="form-secrets" class="demo-form" novalidate>
           <div class="demo-field">
             <label for="sec-context">Bug description</label>
             <textarea id="sec-context" name="context" rows="2"
-              placeholder="Describe the bug or question…">Getting a 401 on the Stripe webhook endpoint.</textarea>
+              placeholder="Describe the bug…">Getting a 401 on the Stripe webhook endpoint.</textarea>
           </div>
           <div class="demo-field">
             <label for="sec-payload">Payload / env snippet</label>
-            <textarea id="sec-payload" name="payload" rows="6">STRIPE_SECRET_KEY=sk_live_51Jx9abcDEFGHIJKLMNOPQRSTUVWXYZ1234567890
-OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz1234567890ABCD
-DATABASE_URL=postgres://admin:S3cur3P@ssw0rd@db.prod.internal:5432/app</textarea>
+            <textarea id="sec-payload" name="payload" rows="6">JWT_SECRET=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.secretpayload123456
+STRIPE_SECRET=sk_live_51Jx9abcDEFGHIJKLMNOPQRSTUVWXYZ1234567890
+DATABASE_URL=postgresql://admin:S3cur3P@ssw0rd@db.prod.internal:5432/app</textarea>
           </div>
-          <button type="submit" class="demo-btn demo-btn--danger">Submit (will be blocked — no override)</button>
+          <button type="submit" class="demo-btn demo-btn--danger">Submit (critical block — no override)</button>
+        </form>
+      </div>
+
+      <!-- ── Phishing simulation ── -->
+      <div id="panel-phishing" class="demo-panel" role="tabpanel" hidden>
+        <div class="demo-panel-intro">
+          <h2>Phishing Simulation</h2>
+          <p>Simulates a fake banking page with urgency language and credential-harvesting
+          form labels. ScamShield's AI context classifier detects the scam form pattern
+          even before the user clicks submit.</p>
+          <div class="demo-expected"><span class="demo-expected-label">Expected AI verdict:</span>
+            <span class="demo-expected-value is-block">scam_form</span></div>
+        </div>
+        <div class="demo-scam-banner">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <strong>Simulated page context injected:</strong>
+          title = "URGENT: Your FNB account has been suspended — Verify now"
+          · form labels = password, ID number, card number
+        </div>
+        <form id="form-phishing" class="demo-form" novalidate>
+          <div class="demo-field">
+            <label for="phish-email">Email address</label>
+            <input type="email" id="phish-email" name="email"
+              value="thabo.nkosi@company.co.za" autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="phish-phone">Phone number</label>
+            <input type="text" id="phish-phone" name="phone"
+              value="+27 82 123 4567" autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="phish-password">Password</label>
+            <input type="text" id="phish-password" name="password"
+              value="MyBank@Pass123" autocomplete="off" />
+          </div>
+          <div class="demo-field">
+            <label for="phish-id">ID Number</label>
+            <input type="text" id="phish-id" name="id_number"
+              value="8501015800089" autocomplete="off" />
+          </div>
+          <button type="submit" class="demo-btn demo-btn--danger">Verify Account (will be blocked)</button>
         </form>
       </div>
 
@@ -148,6 +219,6 @@ DATABASE_URL=postgres://admin:S3cur3P@ssw0rd@db.prod.internal:5432/app</textarea
       </div>
     </main>
 
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

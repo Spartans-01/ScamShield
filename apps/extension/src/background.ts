@@ -88,13 +88,10 @@ interface RecentDetection {
 }
 
 async function getStats(): Promise<{ stats: SessionStats; recent: RecentDetection[] }> {
-  const { sessionStats, recentDetections } = await chrome.storage.local.get([
-    "sessionStats",
-    "recentDetections",
-  ]);
+  const raw = await chrome.storage.local.get(["sessionStats", "recentDetections"]);
   return {
-    stats: sessionStats ?? freshStats(),
-    recent: recentDetections ?? [],
+    stats: (raw.sessionStats as SessionStats | undefined) ?? freshStats(),
+    recent: (raw.recentDetections as RecentDetection[] | undefined) ?? [],
   };
 }
 
@@ -107,13 +104,12 @@ function todayStr(): string {
 }
 
 async function trackIncident(payload: Record<string, unknown>) {
-  const { sessionStats = freshStats(), recentDetections = [] } = await chrome.storage.local.get([
-    "sessionStats",
-    "recentDetections",
-  ]);
+  const raw = await chrome.storage.local.get(["sessionStats", "recentDetections"]);
+  const stored = (raw.sessionStats as SessionStats | undefined) ?? freshStats();
+  const recentDetections = (raw.recentDetections as RecentDetection[] | undefined) ?? [];
 
   // Reset on new day
-  const stats: SessionStats = sessionStats.date === todayStr() ? sessionStats : freshStats();
+  const stats: SessionStats = stored.date === todayStr() ? stored : freshStats();
 
   const action = payload.actionTaken as string;
   stats.detections++;
@@ -129,7 +125,7 @@ async function trackIncident(payload: Record<string, unknown>) {
     riskLevel: payload.riskLevel as string | undefined,
   };
 
-  const updated = [entry, ...recentDetections].slice(0, MAX_RECENT);
+  const updated: RecentDetection[] = [entry, ...recentDetections].slice(0, MAX_RECENT);
 
   await chrome.storage.local.set({
     sessionStats: stats,
@@ -144,17 +140,16 @@ async function getConfig(): Promise<ExtensionConfig> {
   if (cachedConfig && now - configFetchedAt < CONFIG_TTL_MS) return cachedConfig;
 
   try {
-    const { authToken, organizationId } = await chrome.storage.local.get([
-      "authToken",
-      "organizationId",
-    ]);
+    const raw = await chrome.storage.local.get(["authToken", "organizationId"]);
+    const authToken = raw.authToken as string | undefined;
+    const organizationId = (raw.organizationId as string | undefined) ?? "";
 
     if (!authToken) return getDefaultConfig();
 
     const response = await fetch(`${API_BASE_URL}/config`, {
       headers: {
         Authorization: `Bearer ${authToken}`,
-        "X-Organization-Id": organizationId || "",
+        "X-Organization-Id": organizationId,
       },
     });
 
@@ -176,11 +171,10 @@ async function getConfig(): Promise<ExtensionConfig> {
 
 async function sendUsageEvent(payload: Record<string, unknown>) {
   try {
-    const { authToken, organizationId, userId } = await chrome.storage.local.get([
-      "authToken",
-      "organizationId",
-      "userId",
-    ]);
+    const raw = await chrome.storage.local.get(["authToken", "organizationId", "userId"]);
+    const authToken = raw.authToken as string | undefined;
+    const organizationId = (raw.organizationId as string | undefined) ?? "";
+    const userId = raw.userId as string | undefined;
     if (!authToken) return;
 
     await fetch(`${API_BASE_URL}/usage-event`, {
@@ -188,7 +182,7 @@ async function sendUsageEvent(payload: Record<string, unknown>) {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${authToken}`,
-        "X-Organization-Id": organizationId || "",
+        "X-Organization-Id": organizationId,
       },
       body: JSON.stringify({ ...payload, organizationId, userId }),
     });
@@ -202,14 +196,14 @@ async function handleIncident(payload: Record<string, unknown>) {
   await trackIncident(payload);
 
   try {
-    const { authToken, organizationId, userId } = await chrome.storage.local.get([
-      "authToken",
-      "organizationId",
-      "userId",
-    ]);
+    const raw = await chrome.storage.local.get(["authToken", "organizationId", "userId"]);
+    const authToken = raw.authToken as string | undefined;
+    const organizationId = (raw.organizationId as string | undefined) ?? "";
+    const userId = raw.userId as string | undefined;
 
     if (!authToken) {
-      const { pendingIncidents = [] } = await chrome.storage.local.get("pendingIncidents");
+      const stored = await chrome.storage.local.get("pendingIncidents");
+      const pendingIncidents = ((stored.pendingIncidents as Record<string, unknown>[] | undefined) ?? []);
       pendingIncidents.push({ ...payload, timestamp: new Date().toISOString() });
       await chrome.storage.local.set({ pendingIncidents });
       return;
@@ -220,7 +214,7 @@ async function handleIncident(payload: Record<string, unknown>) {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${authToken}`,
-        "X-Organization-Id": organizationId || "",
+        "X-Organization-Id": organizationId,
       },
       body: JSON.stringify({ ...payload, organizationId, userId, status: "open" }),
     });

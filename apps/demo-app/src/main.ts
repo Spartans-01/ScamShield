@@ -1,14 +1,15 @@
+import "./style.css";
 import { ScamShield } from "@scamshield/sdk-core";
 import type { ScanResult } from "@scamshield/sdk-core";
 
-// ── SDK instance ──────────────────────────────────────────────────────────────
+// ── Static SDK initialisation (ROADMAP Feature 3 pattern) ────────────────────
+//
+//   ScamShield.init({ mode: "strict", enableReplay: true });
+//   ScamShield.protectForm("#payment-form");
+//
+ScamShield.init({ mode: "strict", enableReplay: true });
 
-const shield = new ScamShield({
-  // Empty policies = detection-only mode; risk engine drives recommendations.
-  policies: [],
-});
-
-// ── Block-only categories (matches extension behaviour) ───────────────────────
+// ── Block-only categories (mirrors extension behaviour) ───────────────────────
 
 const BLOCK_ONLY_CATEGORIES = new Set(["secret", "credit_card", "iban"]);
 
@@ -23,7 +24,6 @@ function isOverridable(result: ScanResult): boolean {
 
 document.querySelectorAll<HTMLButtonElement>(".demo-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    // Deactivate all
     document.querySelectorAll(".demo-tab").forEach((t) => {
       t.classList.remove("is-active");
       t.setAttribute("aria-selected", "false");
@@ -32,17 +32,13 @@ document.querySelectorAll<HTMLButtonElement>(".demo-tab").forEach((tab) => {
       p.classList.remove("is-active");
       p.hidden = true;
     });
-
-    // Activate selected
     tab.classList.add("is-active");
     tab.setAttribute("aria-selected", "true");
-    const panelId = `panel-${tab.dataset.tab}`;
-    const panel = document.getElementById(panelId);
+    const panel = document.getElementById(`panel-${tab.dataset.tab}`);
     if (panel) {
       panel.classList.add("is-active");
       panel.hidden = false;
     }
-
     hideResult();
   });
 });
@@ -55,7 +51,13 @@ function hideResult() {
   panel.classList.remove("is-safe", "is-warn", "is-block");
 }
 
-function showResult(result: ScanResult, formId: string): void {
+function aiLabelClass(label: string): string {
+  if (label === "safe") return "ai-label--safe";
+  if (label === "data_leakage") return "ai-label--warn";
+  return "ai-label--block";
+}
+
+function showResult(result: ScanResult): void {
   const panel = document.getElementById("result-panel") as HTMLElement;
   const icon = document.getElementById("result-icon") as HTMLElement;
   const title = document.getElementById("result-title") as HTMLElement;
@@ -68,28 +70,29 @@ function showResult(result: ScanResult, formId: string): void {
     panel.classList.add("is-safe");
     icon.textContent = "✓";
     title.textContent = "Safe — no sensitive data detected";
-    body.innerHTML = `<p class="result-desc">No PII, credentials, or financial data found. Submission allowed.</p>`;
+    body.innerHTML = `
+      <p class="result-desc">No PII, credentials, or financial data found. Submission allowed.</p>
+      ${renderAiVerdict(result)}
+      ${renderSdkOutput(result)}`;
     return;
   }
 
-  const action = result.policy.finalAction === "block" || result.risk.recommendation === "block"
-    ? "block"
-    : "warn";
+  const action =
+    result.shouldBlock ? "block" : "warn";
 
   panel.classList.add(action === "block" ? "is-block" : "is-warn");
   icon.textContent = action === "block" ? "⊘" : "⚠";
-  title.textContent = action === "block"
-    ? `Blocked — ${result.risk.level.toUpperCase()} risk · ${result.risk.score}/100`
-    : `Warning — ${result.risk.level.toUpperCase()} risk · ${result.risk.score}/100`;
+  title.textContent =
+    action === "block"
+      ? `Blocked — ${result.risk.level.toUpperCase()} risk · ${result.risk.score}/100`
+      : `Warning — ${result.risk.level.toUpperCase()} risk · ${result.risk.score}/100`;
 
   const overridable = isOverridable(result);
 
-  // Category chips
   const chips = result.detection.categories
     .map((c) => `<span class="result-chip">${c.replace(/_/g, " ")}</span>`)
     .join("");
 
-  // Leak preview rows
   const leakRows = result.leakPreview
     .map(
       (item) => `
@@ -101,7 +104,7 @@ function showResult(result: ScanResult, formId: string): void {
     )
     .join("");
 
-  const overrideNotice = !overridable
+  const blockOnlyNotice = !overridable
     ? `<div class="result-block-only">
          <strong>Policy enforced — override not permitted.</strong>
          This combination (critical risk + API keys / credentials / financial data)
@@ -114,41 +117,118 @@ function showResult(result: ScanResult, formId: string): void {
     <div class="result-chips">${chips}</div>
     <div class="result-section-label">Leak Replay — what would have been exposed</div>
     <div class="result-leak-list">${leakRows}</div>
-    ${overrideNotice}
+    ${blockOnlyNotice}
+    ${renderAiVerdict(result)}
+    ${renderSdkOutput(result)}`;
+}
+
+function renderAiVerdict(result: ScanResult): string {
+  const { aiRisk } = result;
+  const confidencePct = Math.round(aiRisk.confidence * 100);
+  const labelDisplay = aiRisk.label.replace(/_/g, " ");
+
+  const explanationRows = aiRisk.explanation.length
+    ? aiRisk.explanation
+        .map((e) => `<li class="ai-explanation-item">${e}</li>`)
+        .join("")
+    : '<li class="ai-explanation-item ai-explanation-none">No suspicious signals detected.</li>';
+
+  return `
+    <div class="result-section-label">AI Context Classifier — action verdict</div>
+    <div class="ai-verdict">
+      <div class="ai-verdict-header">
+        <span class="ai-label ${aiLabelClass(aiRisk.label)}">${labelDisplay}</span>
+        <span class="ai-score">score ${aiRisk.score}/100</span>
+        <span class="ai-confidence">${confidencePct}% confidence</span>
+      </div>
+      <ul class="ai-explanation">${explanationRows}</ul>
+    </div>`;
+}
+
+function renderSdkOutput(result: ScanResult): string {
+  return `
     <div class="result-sdk-output">
       <span class="result-sdk-label">SDK output</span>
       <code class="result-sdk-code">shouldBlock: <strong>${result.shouldBlock}</strong>
 isSafe: <strong>${result.isSafe}</strong>
 risk.level: <strong>${result.risk.level}</strong>
 risk.score: <strong>${result.risk.score}</strong>
-policy.finalAction: <strong>${result.policy.finalAction}</strong></code>
+policy.finalAction: <strong>${result.policy.finalAction}</strong>
+aiRisk.label: <strong>${result.aiRisk.label}</strong>
+aiRisk.confidence: <strong>${result.aiRisk.confidence.toFixed(2)}</strong></code>
     </div>`;
 }
 
-// ── Form protection ───────────────────────────────────────────────────────────
+// ── Form wiring ───────────────────────────────────────────────────────────────
 
-function wireForm(formId: string): void {
+function wireForm(
+  formId: string,
+  opts?: { pageTitle?: string; pageTextSnippet?: string; formLabels?: string[] },
+): void {
   const form = document.getElementById(formId) as HTMLFormElement | null;
   if (!form) return;
 
-  shield.protectForm(form, {
+  // protectForm fires onBlocked/onWarning for dangerous inputs (capture phase).
+  // For safe inputs neither fires, so the submit listener below handles display.
+  // Use a flag to prevent the safe-path listener from double-firing on warn.
+  let handledByProtect = false;
+
+  ScamShield.protectForm(`#${formId}`, {
     context: formId,
-    onBlocked: (result) => showResult(result, formId),
-    onWarning: (result) => showResult(result, formId),
+    pageContext: opts,
+    onBlocked: (result) => {
+      handledByProtect = true;
+      showResult(result);
+    },
+    onWarning: (result) => {
+      handledByProtect = true;
+      showResult(result);
+    },
   });
 
-  // Also allow for safe submission feedback
+  // Runs in bubble phase (after the capture handler above).
+  // Only executes if the submission was not already handled (i.e. safe input).
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    // If we get here, ScamShield allowed it (isSafe or warn without block)
-    const selector = "input[type=text], input[type=email], textarea";
+
+    if (handledByProtect) {
+      // Already shown by protectForm — just reset flag for next submission.
+      handledByProtect = false;
+      return;
+    }
+
+    const selector =
+      "input[type=text], input[type=email], input[type=tel], input[type=number], textarea";
     const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(selector);
-    const text = Array.from(fields).map((f) => f.value).filter(Boolean).join("\n");
-    const result = shield.scan(text, formId);
-    showResult(result, formId);
+    const text = Array.from(fields)
+      .map((f) => f.value)
+      .filter(Boolean)
+      .join("\n");
+
+    const instance = ScamShield.getInstance();
+    const result = instance.scan(text, {
+      context: formId,
+      userAction: "form_submit",
+      formLabels: opts?.formLabels,
+      pageTitle: opts?.pageTitle,
+      pageTextSnippet: opts?.pageTextSnippet,
+    });
+    showResult(result);
   });
 }
 
+// Wire all four demo scenarios
 wireForm("form-safe");
 wireForm("form-pii");
 wireForm("form-secrets");
+
+// Phishing form — inject simulated page context so AI classifier detects scam_form
+wireForm("form-phishing", {
+  pageTitle: "URGENT: Your FNB account has been suspended — Verify now",
+  pageTextSnippet:
+    "Your account will be blocked unless you verify your identity immediately. " +
+    "This is a limited-time action required by FNB Security. Enter your details below.",
+  formLabels: ["password", "id number", "card number", "confirm pin"],
+});
+
+

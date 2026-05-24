@@ -1,0 +1,1 @@
+{"version":3,"file":"ai-fallback.d.ts","sourceRoot":"","sources":["../src/ai-fallback.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;;;GAcG;AAEH,OAAO,KAAK,EAAE,eAAe,EAAE,YAAY,EAAE,MAAM,0BAA0B,CAAC;AAC9E,OAAO,KAAK,EAAE,WAAW,EAAE,MAAM,SAAS,CAAC;AA+C3C;;;;;;;;;GASG;AACH,wBAAgB,oBAAoB,CAClC,SAAS,EAAE,eAAe,EAC1B,OAAO,GAAE,WAAgB,GACxB,YAAY,CAqFd"}
