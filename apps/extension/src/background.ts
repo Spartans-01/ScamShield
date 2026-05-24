@@ -119,6 +119,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "ML_PREDICT":
       queryMLBackend(message.url as string).then((result) => sendResponse({ result }));
       return true;
+
+    // ── Email full-pipeline scanner ──────────────────────────────────────────
+    // Runs ML + domain intel (WHOIS) + URL reputation (Safe Browsing + URLScan)
+    // in parallel for a list of email links.
+
+    case "EMAIL_SCAN_LINKS":
+      handleEmailScanLinks(message.urls as string[]).then(sendResponse);
+      return true;
   }
 });
 
@@ -144,6 +152,134 @@ async function queryMLBackend(url: string): Promise<object | null> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ── Email link scanner ────────────────────────────────────────────────────
+
+interface EmailLinkAnalysis {
+  url: string;
+  mlRiskScore: number;
+  mlIsPhishing: boolean;
+  mlRiskLevel: string;
+  mlExplanation: string;
+  isKnownMalicious: boolean;
+  safeBrowsingThreats: string[];
+  urlScanVerdict: string | null;
+  urlScanScore: number | null;
+  domainAgeInDays: number | null;
+  isNewDomain: boolean;
+  isVeryNewDomain: boolean;
+  isSuspiciousTLD: boolean;
+  hasHomoglyphs: boolean;
+  overallScore: number;
+  reasons: string[];
+  isSuspicious: boolean;
+}
+
+async function handleEmailScanLinks(urls: string[]): Promise<{ results: EmailLinkAnalysis[] }> {
+  const capped = urls.slice(0, 10);
+  const results = await Promise.all(capped.map(analyzeEmailLink));
+  return { results };
+}
+
+async function analyzeEmailLink(url: string): Promise<EmailLinkAnalysis> {
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname;
+  } catch {
+    return {
+      url, mlRiskScore: 0, mlIsPhishing: false, mlRiskLevel: "safe", mlExplanation: "",
+      isKnownMalicious: false, safeBrowsingThreats: [], urlScanVerdict: null, urlScanScore: null,
+      domainAgeInDays: null, isNewDomain: false, isVeryNewDomain: false,
+      isSuspiciousTLD: false, hasHomoglyphs: false,
+      overallScore: 0, reasons: [], isSuspicious: false,
+    };
+  }
+
+  // Run all three intelligence sources in parallel
+  const [mlRaw, domainResult, repResult] = await Promise.allSettled([
+    queryMLBackend(url),
+    fetchDomainIntelligence(hostname),
+    checkURLReputation(url),
+  ]);
+
+  type MLRaw = { is_phishing: boolean; risk_score: number; confidence: number; risk_level: string; explanation: string };
+  const ml = mlRaw.status === "fulfilled" ? (mlRaw.value as MLRaw | null) : null;
+  const domain = domainResult.status === "fulfilled" ? domainResult.value : null;
+  const rep = repResult.status === "fulfilled" ? repResult.value : null;
+
+  const reasons: string[] = [];
+  let overallScore = 0;
+
+  // ML model signals
+  if (ml) {
+    const mlScore = Math.round((ml.risk_score ?? 0) * 100);
+    overallScore = Math.max(overallScore, mlScore);
+    if (ml.is_phishing || mlScore >= 40) {
+      reasons.push(`ML model (${mlScore}% risk): ${ml.explanation || ml.risk_level}`);
+    }
+  }
+
+  // Domain intelligence signals (WHOIS)
+  if (domain) {
+    if (domain.isVeryNewDomain && domain.ageInDays !== null) {
+      overallScore = Math.max(overallScore, 70);
+      reasons.push(`Very new domain: registered only ${domain.ageInDays} days ago`);
+    } else if (domain.isNewDomain && domain.ageInDays !== null) {
+      overallScore = Math.max(overallScore, 40);
+      reasons.push(`New domain: registered ${domain.ageInDays} days ago`);
+    }
+    if (domain.isSuspiciousTLD) {
+      overallScore = Math.max(overallScore, 35);
+      reasons.push(`Suspicious TLD: .${hostname.split(".").pop()}`);
+    }
+    if (domain.hasHomoglyphs) {
+      overallScore = Math.max(overallScore, 60);
+      reasons.push("Look-alike characters in domain (typosquatting)");
+    }
+    if (domain.hasExcessiveSubdomains) {
+      overallScore = Math.max(overallScore, 30);
+      reasons.push("Excessive subdomains — common phishing pattern");
+    }
+    if (domain.isIPAddress) {
+      overallScore = Math.max(overallScore, 55);
+      reasons.push("Link uses a raw IP address instead of a domain");
+    }
+  }
+
+  // URL reputation signals (Safe Browsing + URLScan)
+  if (rep) {
+    if (rep.isKnownMalicious) {
+      overallScore = 100;
+      reasons.unshift(`⚠️ Google Safe Browsing flagged: ${rep.safeBrowsingThreats.join(", ")}`);
+    } else if (rep.urlScanVerdict === "malicious") {
+      overallScore = Math.max(overallScore, 90);
+      reasons.push("URLScan.io reports this URL as malicious");
+    } else if (rep.urlScanVerdict === "suspicious") {
+      overallScore = Math.max(overallScore, 55);
+      reasons.push("URLScan.io reports this URL as suspicious");
+    }
+  }
+
+  return {
+    url,
+    mlRiskScore: ml ? Math.round((ml.risk_score ?? 0) * 100) : 0,
+    mlIsPhishing: ml?.is_phishing ?? false,
+    mlRiskLevel: ml?.risk_level ?? "safe",
+    mlExplanation: ml?.explanation ?? "",
+    isKnownMalicious: rep?.isKnownMalicious ?? false,
+    safeBrowsingThreats: rep?.safeBrowsingThreats ?? [],
+    urlScanVerdict: rep?.urlScanVerdict ?? null,
+    urlScanScore: rep?.urlScanScore ?? null,
+    domainAgeInDays: domain?.ageInDays ?? null,
+    isNewDomain: domain?.isNewDomain ?? false,
+    isVeryNewDomain: domain?.isVeryNewDomain ?? false,
+    isSuspiciousTLD: domain?.isSuspiciousTLD ?? false,
+    hasHomoglyphs: domain?.hasHomoglyphs ?? false,
+    overallScore,
+    reasons,
+    isSuspicious: overallScore >= 35,
+  };
 }
 
 // ── Stats ──────────────────────────────────────────────────────────────────

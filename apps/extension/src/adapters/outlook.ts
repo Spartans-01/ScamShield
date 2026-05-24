@@ -245,17 +245,55 @@ export class OutlookAdapter extends BaseAdapter {
       behaviorSignals: {},
     });
 
-    // Optional ML enhancement (gracefully skipped if backend is down)
-    const candidates = links.slice(0, 5);
-    if (candidates.length > 0) {
-      const mlResults = await Promise.all(candidates.map((url) => queryMLService(url, mlTransport)));
-      const bestML = mlResults.reduce<(typeof mlResults)[number]>((top, r) => {
-        if (!r) return top;
-        if (!top) return r;
-        return r.score > top.score ? r : top;
-      }, null);
-      if (bestML) {
-        aiResult = mergeWithMLResult(aiResult, bestML);
+    // ── Full backend scan: ML + WHOIS domain intel + URL reputation (parallel) ────
+    if (links.length > 0) {
+      try {
+        const res = await chrome.runtime.sendMessage({
+          type: "EMAIL_SCAN_LINKS",
+          urls: links.slice(0, 10),
+        });
+        const analyses = (res?.results ?? []) as Array<{
+          url: string;
+          isSuspicious: boolean;
+          overallScore: number;
+          mlRiskLevel: string;
+          isKnownMalicious: boolean;
+          safeBrowsingThreats: string[];
+          reasons: string[];
+        }>;
+        for (const a of analyses.filter((x) => x.isSuspicious)) {
+          if (a.isKnownMalicious && a.safeBrowsingThreats.length) {
+            reasons.unshift(`Google Safe Browsing: ${a.safeBrowsingThreats.join(", ")}`);
+          }
+          for (const r of a.reasons.slice(0, 2)) {
+            if (!reasons.includes(r)) reasons.push(r);
+          }
+          if (!suspiciousLinks.includes(a.url)) suspiciousLinks.push(a.url);
+        }
+        const topAnalysis = analyses.reduce<typeof analyses[0] | null>(
+          (best, a) => (!best || a.overallScore > best.overallScore ? a : best),
+          null,
+        );
+        if (topAnalysis && topAnalysis.overallScore > aiResult.score) {
+          aiResult = mergeWithMLResult(aiResult, {
+            score: topAnalysis.overallScore,
+            label: topAnalysis.mlRiskLevel === "dangerous" ? "credential_theft" : "suspicious_link",
+            confidence: topAnalysis.overallScore / 100,
+            explanation: topAnalysis.reasons.slice(0, 2),
+          });
+        }
+      } catch {
+        // Backend unavailable — fall back to local ML only
+        const candidates = links.slice(0, 5);
+        const mlResults = await Promise.all(
+          candidates.map((url) => queryMLService(url, mlTransport)),
+        );
+        const bestML = mlResults.reduce<(typeof mlResults)[number]>((top, r) => {
+          if (!r) return top;
+          if (!top) return r;
+          return r.score > top.score ? r : top;
+        }, null);
+        if (bestML) aiResult = mergeWithMLResult(aiResult, bestML);
       }
     }
 
@@ -303,7 +341,7 @@ export class OutlookAdapter extends BaseAdapter {
       e.preventDefault();
       e.stopImmediatePropagation();
 
-      // Use local classifier as primary; optionally enhance with ML result
+      // Use local classifier as base; enhance with full backend scan (3 s cap for responsiveness)
       let aiResult = classifyActionRisk({
         destinationUrl: href,
         pageTitle: document.title,
@@ -314,9 +352,29 @@ export class OutlookAdapter extends BaseAdapter {
         userAction: "link_click",
         behaviorSignals: {},
       });
-      const mlResult = await queryMLService(href, mlTransport);
-      if (mlResult) {
-        aiResult = mergeWithMLResult(aiResult, mlResult);
+      try {
+        const scanRes = await Promise.race([
+          chrome.runtime.sendMessage({ type: "EMAIL_SCAN_LINKS", urls: [href] }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+        ]);
+        const first = (scanRes?.results?.[0]) as {
+          overallScore: number;
+          mlRiskLevel: string;
+          reasons: string[];
+          isKnownMalicious: boolean;
+          safeBrowsingThreats: string[];
+        } | undefined;
+        if (first && first.overallScore > 0) {
+          aiResult = mergeWithMLResult(aiResult, {
+            score: first.overallScore,
+            label: first.mlRiskLevel === "dangerous" ? "credential_theft" : "suspicious_link",
+            confidence: first.overallScore / 100,
+            explanation: first.reasons.slice(0, 3),
+          });
+        }
+      } catch {
+        const mlResult = await queryMLService(href, mlTransport);
+        if (mlResult) aiResult = mergeWithMLResult(aiResult, mlResult);
       }
 
       const proceed = await showLinkWarningModal({
