@@ -1,4 +1,9 @@
 import type { ExtensionConfig, Prompt, ReplayRecord } from "@scamshield/shared-types";
+import { fetchDomainIntelligence, quickDomainRisk } from "./intelligence/domain-intel";
+import { checkURLReputation } from "./intelligence/url-reputation";
+import { classifyActionRisk, fallbackRisk, type RiskAssessment } from "./intelligence/risk-classifier";
+import type { PageContext } from "./context/page-context";
+import type { UserAction } from "./adapters/generic-form";
 
 const API_BASE_URL = "http://localhost:3000/api/extension";
 
@@ -9,11 +14,30 @@ const CONFIG_TTL_MS = 5 * 60 * 1000;
 const MAX_RECENT = 12;
 const MAX_REPLAY = 50;
 
+// ─── Per-tab state cache for scam detection ──────────────────────────────────
+interface TabState {
+  pageContext: PageContext | null;
+  lastAssessment: RiskAssessment | null;
+  domainFetched: boolean;
+}
+
+const tabState = new Map<number, TabState>();
+
+function getTabState(tabId: number): TabState {
+  if (!tabState.has(tabId)) {
+    tabState.set(tabId, { pageContext: null, lastAssessment: null, domainFetched: false });
+  }
+  return tabState.get(tabId)!;
+}
+
 /**
  * Background service worker.
  * Handles communication between content scripts, popup, and the backend API.
+ * Also orchestrates scam detection and risk assessment.
  */
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  const tabId = sender.tab?.id;
+
   switch (message.type) {
     case "GET_CONFIG":
       getConfig().then((config) => sendResponse({ config }));
@@ -65,6 +89,28 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     case "CLEAR_REPLAY_HISTORY":
       clearReplayHistory().then(() => sendResponse({ success: true }));
       return true;
+
+    // ── Scam Detection Engine ────────────────────────────────────────────────
+
+    case "PAGE_CONTEXT":
+      if (tabId) {
+        handlePageContext(tabId, message.payload as PageContext);
+        sendResponse({ ok: true });
+      }
+      break;
+
+    case "ASSESS_RISK":
+      if (tabId) {
+        handleRiskAssessment(tabId, message.payload as UserAction).then(sendResponse);
+        return true; // Keep the message channel open for async response
+      }
+      break;
+
+    case "GET_TAB_ASSESSMENT":
+      if (tabId) {
+        sendResponse(getTabState(tabId).lastAssessment);
+      }
+      break;
   }
 });
 
@@ -298,3 +344,120 @@ async function getReplayHistory(): Promise<ReplayRecord[]> {
 async function clearReplayHistory(): Promise<void> {
   await chrome.storage.local.set({ replayHistory: [] });
 }
+
+// ── Scam Detection Handlers ────────────────────────────────────────────────
+
+/**
+ * Called when the content script sends page context after DOM is ready.
+ * Kicks off background intelligence fetches without blocking the page.
+ */
+async function handlePageContext(tabId: number, context: PageContext): Promise<void> {
+  const state = getTabState(tabId);
+  state.pageContext = context;
+
+  const hostname = new URL(context.url).hostname;
+
+  // Quick structural check — instant, no API
+  const quickScore = quickDomainRisk(hostname);
+  if (quickScore >= 60) {
+    // Pre-emptively warn the tab before full API data arrives
+    state.lastAssessment = fallbackRisk(context);
+    notifyContentScript(tabId, state.lastAssessment);
+  }
+
+  // Kick off full intelligence checks in background (parallel)
+  try {
+    const [domainIntel, urlRep] = await Promise.allSettled([
+      fetchDomainIntelligence(hostname),
+      checkURLReputation(context.url),
+    ]);
+
+    const domain = domainIntel.status === "fulfilled" ? domainIntel.value : null;
+    const reputation = urlRep.status === "fulfilled" ? urlRep.value : null;
+
+    const assessment = classifyActionRisk(context, domain, reputation);
+    state.lastAssessment = assessment;
+    state.domainFetched = true;
+
+    // Push updated assessment to content script (e.g. to update badge/popup)
+    notifyContentScript(tabId, assessment);
+
+    // Update extension badge
+    updateBadge(tabId, assessment);
+
+  } catch (err) {
+    console.error("[ScamShield] Background intelligence error:", err);
+    state.lastAssessment = fallbackRisk(context);
+    notifyContentScript(tabId, state.lastAssessment);
+  }
+}
+
+/**
+ * Called just before a form submit or link click.
+ * Uses cached intelligence if available, runs fresh if not.
+ */
+async function handleRiskAssessment(tabId: number, action: UserAction): Promise<RiskAssessment> {
+  const state = getTabState(tabId);
+
+  // If we already have a full assessment for this tab, return it immediately
+  if (state.lastAssessment && state.domainFetched) {
+    return state.lastAssessment;
+  }
+
+  // If we have page context but not full intel yet, run a quick assessment
+  if (state.pageContext) {
+    const hostname = new URL(state.pageContext.url).hostname;
+
+    // Use the mock/fallback path if AI engine isn't ready
+    const assessment = classifyActionRisk(state.pageContext, null, null);
+    state.lastAssessment = assessment;
+    return assessment;
+  }
+
+  // No context at all — minimal fallback
+  return {
+    score: 0,
+    level: "safe",
+    reasons: [],
+    shouldBlock: false,
+    shouldWarn: false,
+    attackType: null,
+  };
+}
+
+function notifyContentScript(tabId: number, assessment: RiskAssessment): void {
+  chrome.tabs.sendMessage(tabId, { type: "RISK_UPDATED", payload: assessment }).catch(() => {
+    // Tab might be gone — ignore
+  });
+}
+
+function updateBadge(tabId: number, assessment: RiskAssessment): void {
+  const colors: Record<string, string> = {
+    critical: "#ef4444",
+    high: "#f97316",
+    medium: "#eab308",
+    low: "#3b82f6",
+    safe: "#22c55e",
+  };
+
+  const text = assessment.level === "safe" ? "" : assessment.score.toString();
+
+  chrome.action.setBadgeText({ tabId, text });
+  chrome.action.setBadgeBackgroundColor({
+    tabId,
+    color: colors[assessment.level] ?? "#6b7280",
+  });
+}
+
+// ── Tab Lifecycle ──────────────────────────────────────────────────────────
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.status === "loading") {
+    // Clear stale state on navigation
+    tabState.delete(tabId);
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  tabState.delete(tabId);
+});

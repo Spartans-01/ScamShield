@@ -16,6 +16,9 @@ import { createReplayRecord, buildLeakReplayPreview } from "@scamshield/replay-e
 import { classifyActionRisk } from "@scamshield/ai-engine";
 import { getAdapterForUrl } from "./adapters";
 import { showOverlay } from "./overlay/overlay";
+import { collectPageContext } from "./context/page-context";
+import { attachFormProtection, showRiskWarning, type UserAction } from "./adapters/generic-form";
+import type { RiskAssessment } from "./intelligence/risk-classifier";
 
 const CLIENT_VERSION = "0.3.0";
 const CONFIG_LOAD_TIMEOUT_MS = 3000;
@@ -67,12 +70,17 @@ function extractPageContext(): {
 /**
  * Initialize the content script.
  * Detects which AI tool is active, loads config, and installs hooks.
+ * Also initializes scam detection by collecting page context and attaching form protection.
  */
 async function init() {
   const url = window.location.href;
   const adapter = getAdapterForUrl(url);
 
-  if (!adapter) return; // Not on a supported site
+  if (!adapter) {
+    // Not on a supported AI tool site, but still run scam detection
+    initScamDetection();
+    return;
+  }
 
   currentAdapter = adapter;
 
@@ -98,6 +106,36 @@ async function init() {
 
   adapter.installHooks(ctx);
   isInitialized = true;
+
+  // Also initialize scam detection
+  initScamDetection();
+}
+
+/**
+ * Initialize scam detection: collect page context and attach form protection.
+ */
+function initScamDetection() {
+  try {
+    // Collect and send page context to background
+    const pageContext = collectPageContext();
+    chrome.runtime.sendMessage({
+      type: "PAGE_CONTEXT",
+      payload: pageContext,
+    }).catch(() => {
+      // Background might not be ready yet
+    });
+
+    // Attach form interception and link click protection
+    attachFormProtection((action: UserAction, risk: RiskAssessment) => {
+      if (risk.shouldWarn || risk.shouldBlock) {
+        showRiskWarning(risk, () => {
+          // Default behavior if user proceeds
+        });
+      }
+    });
+  } catch (err) {
+    console.error("[ScamShield] Failed to initialize scam detection:", err);
+  }
 }
 
 async function loadConfig(): Promise<ExtensionConfig> {
@@ -362,6 +400,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       sendResponse({ success: false, reason: "No active adapter" });
     }
     return true;
+  }
+
+  // Handle risk assessment updates from the background
+  if (message.type === "RISK_UPDATED") {
+    const assessment: RiskAssessment = message.payload;
+    // Store assessment for later use if needed
+    // UI is handled by showRiskWarning which is called from attachFormProtection
+    return;
   }
 });
 
