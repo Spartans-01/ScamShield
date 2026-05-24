@@ -115,12 +115,14 @@ export abstract class BaseAdapter implements SiteAdapter {
     // composedPath()[0] is the actual innermost element. We accept if either
     // the retargeted target OR any element in the composed path is inside `input`.
     const target = e.target as HTMLElement;
-    const composedTarget = (e.composedPath?.()[0] as HTMLElement | undefined) ?? target;
+    const composedPath = e.composedPath?.() ?? [];
+    const composedTarget = (composedPath[0] as HTMLElement | undefined) ?? target;
     const targetInInput =
       input === target ||
       input.contains(target) ||
       input === composedTarget ||
-      input.contains(composedTarget);
+      input.contains(composedTarget) ||
+      composedPath.some((el) => (el instanceof HTMLElement ? input === el || input.contains(el) : false));
 
     if (!targetInInput) {
       console.debug(
@@ -132,7 +134,10 @@ export abstract class BaseAdapter implements SiteAdapter {
     }
 
     const text = this.extractText(input);
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      console.debug("[ScamShield] Enter pressed but input is empty");
+      return;
+    }
 
     console.debug("[ScamShield] Intercepted Enter — checking %d chars", text.length);
 
@@ -194,14 +199,22 @@ export abstract class BaseAdapter implements SiteAdapter {
   }
 
   private async runCheck(text: string, onAllow: () => void): Promise<void> {
-    if (!this.ctx || this.checking) return;
+    if (!this.ctx || this.checking) {
+      console.debug("[ScamShield] runCheck skipped: ctx=%o checking=%o", !!this.ctx, this.checking);
+      return;
+    }
     this.checking = true;
 
     try {
+      console.debug("[ScamShield] Running before-send check for %d chars", text.length);
       const result = await this.ctx.onBeforeSend(text);
+      console.debug("[ScamShield] Before-send result:", result);
 
       if (result.allowed) {
+        console.debug("[ScamShield] Check allowed, proceeding with send");
         onAllow();
+      } else {
+        console.debug("[ScamShield] Check blocked, showing overlay");
       }
     } catch (err) {
       console.error("[ScamShield] Check failed:", err);

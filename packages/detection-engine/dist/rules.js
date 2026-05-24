@@ -458,6 +458,38 @@ const hrDataRules = [
         pattern: /(?:sozialversicherungsnummer|steuer-?id|tax\s*id|ssn|sv-?nummer)\s*[:=]?\s*[\d\s/-]{6,}/gi,
         severity: 75,
     },
+    // Bare SSN format: XXX-XX-XXXX (with optional spaces/slashes)
+    {
+        id: "hr-ssn-bare",
+        category: "hr_data",
+        name: "Social Security Number (Format)",
+        pattern: /\b\d{3}[-\s/]?\d{2}[-\s/]?\d{4}\b/g,
+        severity: 80,
+    },
+    // Natural language SSN: "My SSN is 123-45-6789" / "SSN: 123-45-6789"
+    {
+        id: "hr-ssn-natural",
+        category: "hr_data",
+        name: "Social Security (Natural Language)",
+        pattern: /(?:my\s+)?(?:ssn|social\s+security\s+(?:number|nr)|sosialversicherungsnummer|steuer-?id|tax\s+id)\s+(?:is|:)?\s*\d{3}[-\s/]?\d{2}[-\s/]?\d{4}/gi,
+        severity: 85,
+    },
+    // Driver's License format
+    {
+        id: "hr-driver-license",
+        category: "hr_data",
+        name: "Driver's License Number",
+        pattern: /(?:driver[\'s]*\s+lic(?:ense|\.)?|dl\s*#?|driver\s*id|fahrererlaubnis|führerschein)\s*[:=]?\s*[A-Z]\d{6,8}|\b[A-Z]{1,2}\d{5,8}\b/gi,
+        severity: 70,
+    },
+    // Date of Birth format: DD/MM/YYYY or MM/DD/YYYY
+    {
+        id: "hr-dob",
+        category: "hr_data",
+        name: "Date of Birth",
+        pattern: /(?:dob|date\s+of\s+birth|geburtsdatum|born|geb\.?)\s*[:=]?\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\b(?:0?[1-9]|[12]\d|3[01])[/-](?:0?[1-9]|1[0-2])[/-](?:19\d{2}|20\d{2})\b/gi,
+        severity: 65,
+    },
 ];
 // --- Employee ID ---
 const employeeIdRule = {

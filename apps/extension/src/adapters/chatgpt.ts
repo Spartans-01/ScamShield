@@ -18,31 +18,57 @@ export class ChatGPTAdapter extends BaseAdapter {
   }
 
   findInputElement(): HTMLElement | null {
-    return (
+    const input =
       document.querySelector<HTMLElement>("#prompt-textarea") ??
       document.querySelector<HTMLElement>('[id="prompt-textarea"]') ??
       // ChatGPT may use contenteditable="plaintext-only" instead of "true"
       document.querySelector<HTMLElement>(
         'div[contenteditable="true"], div[contenteditable="plaintext-only"]',
       ) ??
-      document.querySelector<HTMLElement>("textarea")
-    );
+      document.querySelector<HTMLElement>("textarea");
+    
+    if (input) {
+      console.debug("[ScamShield] ChatGPT input found:", input.tagName, input.id || input.className);
+    } else {
+      console.debug("[ScamShield] ChatGPT input NOT found");
+    }
+    return input;
   }
 
   findSendButton(): HTMLElement | null {
-    return (
+    const button =
       document.querySelector<HTMLElement>('[data-testid="send-button"]') ??
       document.querySelector<HTMLElement>('button[data-testid="send-button"]') ??
       document.querySelector<HTMLElement>('button[aria-label*="Send"]') ??
       document.querySelector<HTMLElement>('button[aria-label*="send"]') ??
       document.querySelector<HTMLElement>('button[aria-label*="Senden"]') ??
-      // ChatGPT's send button often wraps an SVG; walk up from known icon shapes
+      // ChatGPT's send button - look in forms
+      document.querySelector<HTMLElement>('form button[type="button"]:not([aria-label*="Voice"]):not([aria-label*="Attach"])') ??
       document.querySelector<HTMLElement>(
         'form button:not([aria-label*="Voice"]):not([aria-label*="voice"]):not([aria-label*="Attach"]):not([aria-label*="attach"])[class*="btn"]',
       ) ??
       document.querySelector<HTMLElement>('form button[type="submit"]') ??
-      document.querySelector<HTMLElement>("form button:last-of-type")
-    );
+      document.querySelector<HTMLElement>("form button:last-of-type");
+    
+    if (button) {
+      console.debug("[ScamShield] ChatGPT send button found:", {
+        tagName: button.tagName,
+        ariaLabel: button.getAttribute("aria-label"),
+        className: button.className,
+      });
+    } else {
+      console.debug("[ScamShield] ChatGPT send button NOT found - checking DOM...");
+      // Debug: log all buttons in form
+      const formButtons = document.querySelectorAll("form button");
+      console.debug(`[ScamShield] Found ${formButtons.length} buttons in forms:`, 
+        Array.from(formButtons).map(b => ({
+          ariaLabel: b.getAttribute("aria-label"),
+          type: b.getAttribute("type"),
+          className: b.className.substring(0, 50),
+        }))
+      );
+    }
+    return button;
   }
 
   extractText(input: HTMLElement): string {

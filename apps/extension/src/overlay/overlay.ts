@@ -265,6 +265,13 @@ export function showOverlay(options: OverlayOptions): void {
     </div>`
       : "";
 
+  // Wrap score bar with section label if present
+  const scoreSectionHtml = scoreBarHtml
+    ? `
+    <div class="acc-overlay-section-label">${escapeHtml(t("overlay_risk_score_label") || "Risk Assessment")}</div>
+    ${scoreBarHtml}`
+    : "";
+
   // Category tags
   const categoryTags = options.categories
     .map((cat) => {
