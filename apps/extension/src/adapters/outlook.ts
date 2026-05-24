@@ -18,10 +18,12 @@
 import { BaseAdapter } from "./base";
 import type { AdapterContext } from "@scamshield/shared-types";
 import {
+  classifyActionRisk,
   detectUrgencySignals,
   detectBrandImpersonation,
   analyzeDomain,
   queryMLService,
+  mergeWithMLResult,
 } from "@scamshield/ai-engine";
 import type { MLServiceResponse } from "@scamshield/ai-engine";
 
@@ -469,6 +471,25 @@ export class OutlookAdapter extends BaseAdapter {
     const urgencyPhrases = detectUrgencySignals(subject, body);
     const brandImpersonation = detectBrandImpersonation(body, subject, hostname);
 
+    // Analyse links for suspicious domains (local, synchronous)
+    const suspiciousLinks: string[] = [];
+    for (const link of links.slice(0, 20)) {
+      try {
+        const signals = analyzeDomain(link);
+        if (
+          signals.isHttpOnly ||
+          (signals.typoSquatTarget !== null && signals.typoSquatDistance <= 2) ||
+          signals.isIPAddress ||
+          signals.hasSubdomainOfBrand ||
+          signals.hasAtSymbol
+        ) {
+          suspiciousLinks.push(link);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     const reasons: string[] = [];
     if (urgencyPhrases.length > 0) {
       reasons.push(`Urgency language: "${urgencyPhrases[0]}"`);
@@ -476,19 +497,39 @@ export class OutlookAdapter extends BaseAdapter {
     if (brandImpersonation) {
       reasons.push(`Email mentions '${brandImpersonation}' — verify the sender domain`);
     }
+    if (suspiciousLinks.length > 0) {
+      reasons.push(`${suspiciousLinks.length} suspicious link(s) found in this email`);
+    }
 
-    // Query ML backend for every external link (up to 5), take the highest-risk result
+    if (reasons.length === 0) return;
+
+    // Local AI classifier (primary scorer — always works offline)
+    let aiResult = classifyActionRisk({
+      destinationUrl: suspiciousLinks[0] ?? `https://${hostname}`,
+      pageTitle: subject,
+      pageTextSnippet: body.slice(0, 500),
+      formLabels: [],
+      detectedCategories: [],
+      matchCount: 0,
+      userAction: "link_click",
+      behaviorSignals: {},
+    });
+
+    // Optional ML enhancement (gracefully skipped if backend is down)
     const candidates = links.slice(0, 5);
-    if (candidates.length === 0) return;
+    if (candidates.length > 0) {
+      const mlResults = await Promise.all(candidates.map((url) => queryMLService(url, mlTransport)));
+      const bestML = mlResults.reduce<(typeof mlResults)[number]>((top, r) => {
+        if (!r) return top;
+        if (!top) return r;
+        return r.score > top.score ? r : top;
+      }, null);
+      if (bestML) {
+        aiResult = mergeWithMLResult(aiResult, bestML);
+      }
+    }
 
-    const results = await Promise.all(candidates.map((url) => queryMLService(url, mlTransport)));
-    const best = results.reduce<(typeof results)[number]>((top, r) => {
-      if (!r) return top;
-      if (!top) return r;
-      return r.score > top.score ? r : top;
-    }, null);
-
-    if (!best || best.score <= 30) return;
+    if (aiResult.score <= 30 && reasons.length < 2) return;
 
     const containerEl =
       document.querySelector<HTMLElement>(".ms-ScrollablePane--contentContainer") ??
@@ -497,9 +538,9 @@ export class OutlookAdapter extends BaseAdapter {
 
     injectOutlookBanner(
       containerEl,
-      best.score,
-      best.label,
-      [...reasons, ...best.explanation.slice(0, 2)],
+      aiResult.score,
+      aiResult.label,
+      [...reasons, ...aiResult.explanation.slice(0, 2)],
     );
   }
 
@@ -535,10 +576,20 @@ export class OutlookAdapter extends BaseAdapter {
       e.preventDefault();
       e.stopImmediatePropagation();
 
-      const aiResult = await queryMLService(href, mlTransport);
-      if (!aiResult) {
-        window.open(href, "_blank", "noopener,noreferrer");
-        return;
+      // Use local classifier as primary; optionally enhance with ML result
+      let aiResult = classifyActionRisk({
+        destinationUrl: href,
+        pageTitle: document.title,
+        pageTextSnippet: "",
+        formLabels: [],
+        detectedCategories: [],
+        matchCount: 0,
+        userAction: "link_click",
+        behaviorSignals: {},
+      });
+      const mlResult = await queryMLService(href, mlTransport);
+      if (mlResult) {
+        aiResult = mergeWithMLResult(aiResult, mlResult);
       }
 
       const proceed = await showOutlookLinkWarning(href, aiResult.explanation);

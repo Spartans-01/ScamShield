@@ -441,7 +441,7 @@ export function showOverlay(options: OverlayOptions): void {
       </div>
 
       <div class="acc-overlay-body">
-        ${scoreSectionHtml}
+        ${scoreBarHtml}
         ${
           categoryTags
             ? `

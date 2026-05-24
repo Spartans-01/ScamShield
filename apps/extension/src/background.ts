@@ -90,7 +90,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       clearReplayHistory().then(() => sendResponse({ success: true }));
       return true;
 
-<<<<<<< Updated upstream
     // ── Scam Detection Engine ────────────────────────────────────────────────
 
     case "PAGE_CONTEXT":
@@ -112,7 +111,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse(getTabState(tabId).lastAssessment);
       }
       break;
-=======
+
     // ── ML Service proxy ─────────────────────────────────────────────────────
     // Content scripts run on HTTPS pages and cannot fetch http://localhost.
     // The background service worker is exempt from mixed-content blocking.
@@ -120,7 +119,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case "ML_PREDICT":
       queryMLBackend(message.url as string).then((result) => sendResponse({ result }));
       return true;
->>>>>>> Stashed changes
   }
 });
 

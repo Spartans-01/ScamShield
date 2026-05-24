@@ -20,6 +20,7 @@ function isOverridable(result: ScanResult): boolean {
   );
 }
 
+
 // ── Demo scenario tabs ───────────────────────────────────────────────────────
 
 document.querySelectorAll<HTMLButtonElement>("[role='tab'][data-tab]").forEach((tab) => {
