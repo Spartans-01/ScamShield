@@ -5,7 +5,7 @@
 
 ---
 
-## Current Architecture (What Exists)
+## Current Architecture (What Exists) 
 
 ```
 apps/
@@ -133,8 +133,8 @@ type AiActionRisk = {
     | "credential_theft"
     | "scam_form"
     | "suspicious_link";
-  confidence: number;      // 0–1
-  explanation: string[];   // Human-readable reasons
+  confidence: number;      // 0–1 
+  explanation: string[];   // Human-readable reasons 
 };
 ```
 
