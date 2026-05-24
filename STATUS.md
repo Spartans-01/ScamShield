@@ -1,7 +1,7 @@
 # ScamShield — Project Status Audit
 **Date:** 2026-05-24  
-**Build:**  All 8 packages — 0 errors  
-**Tests:**  102 passing, 0 failing (detection: 51, policy: 13, risk: 9, replay-preview: 29)
+**Build:**  All 9 packages — 0 errors  
+**Tests:**  122 passing, 0 failing (detection: 51, policy: 13, risk: 9, replay-preview: 29, ai-engine: 20)
 
 ---
 
@@ -18,6 +18,7 @@ packages/
   policy-engine/   Organisation policy evaluation
   risk-engine/     Composite 0–100 risk scoring
   replay-engine/   Replay records + masked Leak Replay preview
+  ai-engine/       Weighted AI action-risk classifier (NEW)
   sdk-core/        ScamShield class (scan / protectForm / autoProtect)
 ```
 
@@ -98,57 +99,20 @@ Composite 0–100 score. Four signal types:
 
 ---
 
-### `packages/ai-engine` ❌ MISSING — **HIGHEST PRIORITY**
+### `packages/ai-engine` ✅ COMPLETE — 20 tests passing
 
-This is the most important missing piece. The mentor's core argument:
+Weighted feature classifier. No model download, no network, fully synchronous.
 
-> "Your AI is an action-level risk classifier that protects the human decision point."
+**Exports:**
+- `classifyActionRisk(ctx: ActionRiskContext): AiActionRisk` — core classifier
+- `analyzeDomain(url)` — typo-squat, HTTP-only, suspicious path, IP detection
+- `detectUrgencySignals(title, text)` — urgency/scam phrase detection
+- `detectBrandImpersonation(pageText, pageTitle, hostname)` — brand impersonation check
+- `isKnownSafeDestination(url)` — safe AI platform check
 
-Without this package, the pitch is "regex + weighted rules" — not AI.
+**5 risk labels:** `safe`, `data_leakage`, `credential_theft`, `scam_form`, `suspicious_link`
 
-**Required interface:**
-
-```typescript
-// Input
-type ActionRiskContext = {
-  destinationUrl: string;
-  pageTitle?: string;
-  pageTextSnippet?: string;
-  formLabels?: string[];
-  detectedCategories: string[];
-  matchCount: number;
-  userAction: "prompt_send" | "form_submit" | "link_click";
-  behaviorSignals: {
-    pastedSensitiveData?: boolean;
-    fastSubmit?: boolean;
-  };
-};
-
-// Output
-type AiActionRisk = {
-  score: number;           // 0–100
-  label:
-    | "safe"
-    | "data_leakage"
-    | "credential_theft"
-    | "scam_form"
-    | "suspicious_link";
-  confidence: number;      // 0–1 
-  explanation: string[];   // Human-readable reasons 
-};
-```
-
-**Implementation approach for MVP:** Weighted feature classifier (TypeScript, no model download). This is honest and defensible: "MVP uses a lightweight local classifier; roadmap supports TensorFlow.js/ONNX."
-
-Feature inputs to weight:
-- Is destination a known AI tool vs an unknown URL?
-- Does page title contain urgency words ("URGENT", "VERIFY NOW", "Account suspended")?
-- Does page contain brand impersonation signals?
-- Is the domain new (< 6 months), a typo-squatted variant, or HTTP-only?
-- Are form labels asking for login/banking/identity data?
-- Did the user paste (not type) sensitive data?
-- Did the user submit in < 3 seconds?
-- How many high-criticality categories are present?
+**Data files:** `brand-directory.json` (21 brands), `scam-patterns.json`, `action-risk-rules.json`, `labelled-scenarios.json`
 
 ---
 
@@ -178,11 +142,11 @@ Feature inputs to weight:
 | **Website/form protection** | HIGH | Currently only AI tools. Manifest `host_permissions` is limited to 4 domains. |
 | **Phishing / fake site detection** | HIGH | No page context scanning at all |
 | **Link checking** | MEDIUM | No URL risk analysis before click |
-| **Email page scanning** | MEDIUM | No Gmail/Outlook adapter |
-| **Behaviour signals** | MEDIUM | No paste event tracking, no fast-submit detection |
-| **Page context extraction** | HIGH | No page title, form label, urgency word extraction |
-| **AI engine integration** | HIGH | Does not call `classifyActionRisk()` (doesn't exist) |
-| **Domain analysis** | MEDIUM | No WHOIS age / SSL / typo-squatting check |
+| **Email page scanning** | ✅ DONE | Gmail + Outlook adapters — compose + reading mode + link intercept |
+| **Behaviour signals** | ✅ DONE | Paste event tracking + fast-submit detection wired into AI engine |
+| **Page context extraction** | ✅ DONE | extractPageContext() in content.ts — title, form labels, snippet |
+| **AI engine integration** | ✅ DONE | classifyActionRisk() called in handleBeforeSend, aiRisk shown in overlay |
+| **Domain analysis** | ✅ DONE | analyzeDomain() — typo-squat, HTTP-only, suspicious path, IP, redirect params |
 
 ---
 
@@ -207,8 +171,8 @@ Uses `@scamshield/sdk-core`. Shows SDK output (shouldBlock, risk.level, risk.sco
 | policy-engine | 13 | ✅ All passing |
 | risk-engine | 9 | ✅ All passing |
 | replay-engine (preview) | 29 | ✅ All passing |
+| **ai-engine** | **20** | ✅ All passing |
 | **sdk-core** | **0** | ❌ No tests |
-| **ai-engine** | **0** | ❌ Package doesn't exist |
 
 ---
 
@@ -227,14 +191,14 @@ Current pitch is still "browser extension for AI tools." This reframe needs to h
 
 ---
 
-### 2. "Build `packages/ai-engine`" — ❌ NOT DONE
+### 2. "Build `packages/ai-engine`" — ✅ DONE
 
-This is the single most important missing piece. See above for required interface.
-
-**Action needed:** Create `packages/ai-engine` with:
+`packages/ai-engine` created with:
 - `classifyActionRisk(context: ActionRiskContext): AiActionRisk`
 - Weighted feature scoring (TypeScript, no external model)
-- Unit tests covering safe / data_leakage / credential_theft / scam_form / suspicious_link outputs
+- 20 unit tests covering all 5 labels: safe / data_leakage / credential_theft / scam_form / suspicious_link
+- Domain analysis: typo-squatting (Levenshtein), HTTP detection, suspicious paths, IP detection
+- Wired into extension `content.ts` — every `handleBeforeSend` call now runs AI classification
 
 ---
 

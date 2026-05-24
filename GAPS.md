@@ -30,7 +30,7 @@
 
 ---
 
-## 1. `packages/ai-engine` — Core classifier package
+## 1. `packages/ai-engine` — Core classifier package ✅ COMPLETE
 
 ### What it is
 A new monorepo package at `packages/ai-engine/` that exports a single function `classifyActionRisk()`. This is the package that turns ScamShield from "regex scanner" into "AI action risk classifier." It receives the full context of what a user is about to do — not just the text they typed — and outputs a structured risk verdict.
@@ -188,7 +188,7 @@ Confidence = `(winning bucket score) / (winning bucket score + second-highest bu
 
 ---
 
-## 2. `shared-types` — Two missing types
+## 2. `shared-types` — Two missing types ✅ COMPLETE
 
 ### What is missing
 `ActionRiskContext` and `AiActionRisk` (defined above) must be added to `packages/shared-types/src/index.ts`. Every package that touches the AI engine imports from `@scamshield/shared-types` — this is the single source of truth for the type contract.
@@ -201,7 +201,7 @@ Without the shared types, the ai-engine, content.ts, and sdk-core cannot be type
 
 ---
 
-## 3. AI engine wired into `content.ts`
+## 3. AI engine wired into `content.ts` ✅ COMPLETE
 
 ### What is missing
 `apps/extension/src/content.ts` currently runs this pipeline:
@@ -280,7 +280,7 @@ const riskResult = calculateRisk(detectionResult, toolId, aiRisk);    // aiRisk 
 
 ---
 
-## 5. Page context extraction in `content.ts`
+## 5. Page context extraction in `content.ts` ✅ COMPLETE
 
 ### What is missing
 The content script has access to the full DOM but currently only reads the text content of the AI tool's input field. It does not collect:
@@ -317,7 +317,7 @@ This output feeds directly into `ActionRiskContext.pageTitle`, `pageTextSnippet`
 
 ---
 
-## 6. Behaviour signal tracking
+## 6. Behaviour signal tracking ✅ COMPLETE
 
 ### What is missing
 The content script does not track:
@@ -479,7 +479,7 @@ Add additional known phishing/fraud categories via match patterns. More conserva
 
 ---
 
-## 9. Domain risk analysis
+## 9. Domain risk analysis ✅ COMPLETE
 
 ### What is missing
 Neither the risk engine nor the AI engine currently examines the destination URL in any meaningful way beyond matching it against a 4-entry known-tools map. There is no analysis of:
@@ -603,44 +603,31 @@ Currently the extension only intercepts `prompt_send` and `form_submit` actions.
 
 ---
 
-## 12. Gmail / Outlook email page adapter
+## 12. Gmail / Outlook email page adapter ✅ COMPLETE
 
-### What is missing
-There are no adapters for email clients. A user typing an email containing sensitive data (contract terms, HR data, credentials) in Gmail or Outlook web receives zero protection.
+### What was implemented
 
-### How it must work
+**New files created:**
+- `apps/extension/src/adapters/gmail.ts` — Full Gmail adapter (compose + reading scanner + link interceptor)
+- `apps/extension/src/adapters/outlook.ts` — Full Outlook adapter (compose + reading scanner + link interceptor)
 
-**New files:**
-- `apps/extension/src/adapters/gmail.ts`
-- `apps/extension/src/adapters/outlook.ts`
-
-These adapters extend `BaseAdapter` and implement the same interface as the AI tool adapters (ChatGPT, etc.).
-
-**Gmail adapter behaviour:**
+**Gmail adapter:**
 - `matches(url)`: `mail.google.com`
-- `findInputElement()`: Gmail's compose window uses a `div[aria-label="Message Body"]` contenteditable
-- `findSendButton()`: `div[data-tooltip*="Send"]` or `[aria-label*="Send"]`
-- `extractText()`: `innerText` of the contenteditable compose body
-- `userAction` in context: `"prompt_send"` (email send is analogous to prompt send)
+- Compose interception: `div[aria-label="Message Body"][contenteditable]`, send button via `data-tooltip*="Send"` or `aria-label*="Send"`
+- **Reading mode scanner**: MutationObserver watches email opens, runs full AI classification (`classifyActionRisk`) on email body/subject, injects warning banner if score > 30
+- **Link interception**: Intercepts clicks on links in `.ii.gt / .a3s` areas, runs `analyzeDomain()`, shows popup warning for suspicious URLs
+- Paste tracking via `onPaste` callback
 
-**Outlook adapter behaviour:**
+**Outlook adapter:**
 - `matches(url)`: `outlook.live.com`, `outlook.office.com`, `outlook.office365.com`
-- `findInputElement()`: Outlook uses `div[aria-label="Message body"]`
-- `findSendButton()`: `button[aria-label*="Send"]`
-- Same `extractText()` pattern
+- Same compose + reading + link-intercept pattern, Outlook-specific selectors
+- Separate CSS namespace (`scamshield-owa-*`)
 
-**Manifest addition:**
-```json
-"https://mail.google.com/*",
-"https://outlook.live.com/*",
-"https://outlook.office.com/*",
-"https://outlook.office365.com/*"
-```
+**Manifest updated:**
+- Version bumped to `0.3.0`
+- Added `mail.google.com`, `outlook.live.com`, `outlook.office.com`, `outlook.office365.com` to `host_permissions` and `content_scripts.matches`
 
-(These would be included automatically if Option A manifest broadening is adopted.)
-
-**Difference from AI tool adapters:**  
-Email protection is a warn-only channel by default — blocking an email send is more disruptive than blocking an AI prompt. The block-only policy (section 5 of STATUS.md) should not apply to email adapters unless the org policy explicitly enables it.
+Email adapters are warn-only by default (blocking email send is more disruptive than blocking an AI prompt).
 
 ---
 
@@ -742,7 +729,7 @@ The existing instance-based API (`new ScamShield(options)`) must continue to wor
 
 ---
 
-## 16. `ai-engine` — Unit tests
+## 16. `ai-engine` — Unit tests ✅ COMPLETE
 
 ### What is missing
 The ai-engine package does not exist yet. When it is built, it needs a test suite covering all 5 label outcomes.

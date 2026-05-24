@@ -6,15 +6,18 @@ import type {
   IncidentAction,
   SiteAdapter,
   RiskResult,
+  ActionRiskContext,
+  AiActionRisk,
 } from "@scamshield/shared-types";
 import { detect } from "@scamshield/detection-engine";
 import { evaluatePolicies } from "@scamshield/policy-engine";
 import { calculateRisk } from "@scamshield/risk-engine";
 import { createReplayRecord, buildLeakReplayPreview } from "@scamshield/replay-engine";
+import { classifyActionRisk } from "@scamshield/ai-engine";
 import { getAdapterForUrl } from "./adapters";
 import { showOverlay } from "./overlay/overlay";
 
-const CLIENT_VERSION = "0.1.0";
+const CLIENT_VERSION = "0.3.0";
 const CONFIG_LOAD_TIMEOUT_MS = 3000;
 
 const FALLBACK_CONFIG: ExtensionConfig = {
@@ -22,7 +25,7 @@ const FALLBACK_CONFIG: ExtensionConfig = {
   customPatterns: [],
   settings: {
     storeRedactedPreview: false,
-    enabledTools: ["chatgpt", "claude", "gemini", "perplexity"],
+    enabledTools: ["chatgpt", "claude", "gemini", "perplexity", "gmail", "outlook"],
   },
 };
 
@@ -33,6 +36,33 @@ let currentAdapter: SiteAdapter | null = null;
 let currentTheme: "light" | "dark" = "dark";
 /** True once init() has completed — gates handlers that depend on adapter/config. */
 let isInitialized = false;
+
+// ── Behaviour signal tracking ─────────────────────────────────────────────────
+
+/** Tracks the time when the page first loaded — used for fast-submit detection. */
+const pageLoadTime = Date.now();
+
+/** True if the user pasted data into the input rather than typing it. */
+let hasPastedData = false;
+
+// ── Page context extraction ────────────────────────────────────────────────────
+
+/**
+ * Extracts page context for the AI action risk classifier.
+ * Must be called fresh on each submission (SPAs change their DOM dynamically).
+ */
+function extractPageContext(): {
+  pageTitle: string;
+  pageTextSnippet: string;
+  formLabels: string[];
+} {
+  const pageTitle = document.title ?? "";
+  const pageTextSnippet = (document.body?.innerText ?? "").slice(0, 500);
+  const formLabels = Array.from(document.querySelectorAll<HTMLElement>("label"))
+    .map((el) => el.innerText.trim().toLowerCase())
+    .filter((text) => text.length > 0 && text.length < 100);
+  return { pageTitle, pageTextSnippet, formLabels };
+}
 
 /**
  * Initialize the content script.
@@ -61,6 +91,9 @@ async function init() {
     toolId: adapter.id,
     domain: window.location.hostname,
     onBeforeSend: (text: string) => handleBeforeSend(text, adapter.id),
+    onPaste: () => {
+      hasPastedData = true;
+    },
   };
 
   adapter.installHooks(ctx);
@@ -98,8 +131,28 @@ async function handleBeforeSend(
 
   // If nothing detected, allow
   if (detectionResult.matches.length === 0) {
+    hasPastedData = false;
     return { allowed: true };
   }
+
+  // Run AI engine risk classification
+  const { pageTitle, pageTextSnippet, formLabels } = extractPageContext();
+  const fastSubmit = Date.now() - pageLoadTime < 3000;
+  const aiContext: ActionRiskContext = {
+    destinationUrl: window.location.href,
+    pageTitle,
+    pageTextSnippet,
+    formLabels,
+    detectedCategories: detectionResult.categories,
+    matchCount: detectionResult.matches.length,
+    userAction: "prompt_send",
+    behaviorSignals: {
+      pastedSensitiveData: hasPastedData,
+      fastSubmit,
+    },
+  };
+  const aiRisk: AiActionRisk = classifyActionRisk(aiContext);
+  hasPastedData = false; // reset for next submission
 
   // Run risk assessment (composite score with category weights, correlations,
   // destination multiplier — more nuanced than detection severity alone)
@@ -148,6 +201,7 @@ async function handleBeforeSend(
       riskSignals: riskResult.signals,
       leakPreview,
       allowOverride,
+      aiRisk,
 
       onContinue: () => {
         reportIncident(

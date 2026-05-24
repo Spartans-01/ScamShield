@@ -3,12 +3,16 @@ import { ChatGPTAdapter } from "./chatgpt";
 import { ClaudeAdapter } from "./claude";
 import { GeminiAdapter } from "./gemini";
 import { PerplexityAdapter } from "./perplexity";
+import { GmailAdapter } from "./gmail";
+import { OutlookAdapter } from "./outlook";
 
 const adapters: SiteAdapter[] = [
   new ChatGPTAdapter(),
   new ClaudeAdapter(),
   new GeminiAdapter(),
   new PerplexityAdapter(),
+  new GmailAdapter(),
+  new OutlookAdapter(),
 ];
 
 export function getAdapterForUrl(url: string): SiteAdapter | null {

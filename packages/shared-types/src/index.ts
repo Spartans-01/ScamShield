@@ -342,6 +342,8 @@ export interface AdapterContext {
   onBeforeSend: (
     text: string,
   ) => Promise<{ allowed: boolean; action?: PolicyAction; result?: PolicyEvaluationResult }>;
+  /** Called when the user pastes into the monitored input field. */
+  onPaste?: () => void;
 }
 
 export interface SiteAdapter {

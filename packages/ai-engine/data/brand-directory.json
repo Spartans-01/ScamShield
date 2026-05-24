@@ -1,0 +1,90 @@
+{
+  "paypal": {
+    "officialDomains": ["paypal.com", "paypal.co.uk", "paypal.com.au"],
+    "keywords": ["paypal", "pay pal"]
+  },
+  "google": {
+    "officialDomains": ["google.com", "gmail.com", "accounts.google.com"],
+    "keywords": ["google", "gmail", "google account"]
+  },
+  "microsoft": {
+    "officialDomains": ["microsoft.com", "live.com", "outlook.com", "hotmail.com", "microsoftonline.com"],
+    "keywords": ["microsoft", "outlook", "office 365", "microsoft 365", "windows"]
+  },
+  "apple": {
+    "officialDomains": ["apple.com", "icloud.com"],
+    "keywords": ["apple", "icloud", "apple id", "itunes"]
+  },
+  "amazon": {
+    "officialDomains": ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.co.za"],
+    "keywords": ["amazon", "amazon prime", "aws", "amazon web services"]
+  },
+  "chase": {
+    "officialDomains": ["chase.com"],
+    "keywords": ["chase", "chase bank", "jpmorgan"]
+  },
+  "wellsfargo": {
+    "officialDomains": ["wellsfargo.com"],
+    "keywords": ["wells fargo", "wellsfargo"]
+  },
+  "bankofamerica": {
+    "officialDomains": ["bankofamerica.com"],
+    "keywords": ["bank of america", "bankofamerica"]
+  },
+  "facebook": {
+    "officialDomains": ["facebook.com", "fb.com", "meta.com"],
+    "keywords": ["facebook", "fb", "meta"]
+  },
+  "instagram": {
+    "officialDomains": ["instagram.com"],
+    "keywords": ["instagram", "instagram account"]
+  },
+  "netflix": {
+    "officialDomains": ["netflix.com"],
+    "keywords": ["netflix", "netflix account"]
+  },
+  "fnb": {
+    "officialDomains": ["fnb.co.za"],
+    "keywords": ["fnb", "first national bank", "online banking", "fnb bank"]
+  },
+  "sars": {
+    "officialDomains": ["sars.gov.za"],
+    "keywords": ["sars", "tax refund", "efiling", "south african revenue", "tax return"]
+  },
+  "capitec": {
+    "officialDomains": ["capitecbank.co.za"],
+    "keywords": ["capitec", "capitec bank", "banking app"]
+  },
+  "absa": {
+    "officialDomains": ["absa.co.za"],
+    "keywords": ["absa", "absa bank", "absa banking"]
+  },
+  "standardbank": {
+    "officialDomains": ["standardbank.co.za"],
+    "keywords": ["standard bank", "standardbank"]
+  },
+  "nedbank": {
+    "officialDomains": ["nedbank.co.za"],
+    "keywords": ["nedbank", "ned bank"]
+  },
+  "irs": {
+    "officialDomains": ["irs.gov"],
+    "keywords": ["irs", "internal revenue", "tax refund", "federal tax"]
+  },
+  "hmrc": {
+    "officialDomains": ["hmrc.gov.uk"],
+    "keywords": ["hmrc", "tax refund", "self assessment", "national insurance"]
+  },
+  "dhl": {
+    "officialDomains": ["dhl.com", "dhl.co.za"],
+    "keywords": ["dhl", "dhl delivery", "dhl package"]
+  },
+  "fedex": {
+    "officialDomains": ["fedex.com"],
+    "keywords": ["fedex", "fedex delivery", "fedex package"]
+  },
+  "ups": {
+    "officialDomains": ["ups.com"],
+    "keywords": ["ups", "ups delivery", "united parcel"]
+  }
+}

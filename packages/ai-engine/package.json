@@ -1,0 +1,20 @@
+{
+  "name": "@scamshield/ai-engine",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@scamshield/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^3.1.1"
+  }
+}

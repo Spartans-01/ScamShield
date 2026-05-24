@@ -36,6 +36,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@scamshield/ai-engine": "workspace:*",
     "@scamshield/detection-engine": "workspace:*",
     "@scamshield/policy-engine": "workspace:*",
     "@scamshield/risk-engine": "workspace:*",

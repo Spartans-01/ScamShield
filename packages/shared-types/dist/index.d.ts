@@ -253,6 +253,8 @@ export interface AdapterContext {
         action?: PolicyAction;
         result?: PolicyEvaluationResult;
     }>;
+    /** Called when the user pastes into the monitored input field. */
+    onPaste?: () => void;
 }
 export interface SiteAdapter {
     id: string;

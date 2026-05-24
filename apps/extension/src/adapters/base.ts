@@ -73,6 +73,12 @@ export abstract class BaseAdapter implements SiteAdapter {
     document.addEventListener("keydown", this.boundKeyHandler, { capture: true });
     document.addEventListener("click", this.boundClickHandler, { capture: true });
 
+    // Paste tracking — signals to the AI engine that data was pasted not typed
+    const input = this.findInputElement();
+    if (input) {
+      input.addEventListener("paste", () => ctx.onPaste?.());
+    }
+
     console.debug(
       "[ScamShield] Hooks installed for adapter=%s input=%o sendBtn=%o",
       this.id,

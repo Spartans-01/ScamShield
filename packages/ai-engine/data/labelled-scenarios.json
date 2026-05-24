@@ -1,0 +1,82 @@
+[
+  {
+    "id": "safe-chatgpt-prompt",
+    "description": "User sending normal text to ChatGPT",
+    "input": {
+      "destinationUrl": "https://chatgpt.com/c/abc123",
+      "pageTitle": "ChatGPT",
+      "pageTextSnippet": "You are a helpful assistant.",
+      "formLabels": [],
+      "detectedCategories": [],
+      "matchCount": 0,
+      "userAction": "prompt_send",
+      "behaviorSignals": {}
+    },
+    "expectedLabel": "safe",
+    "expectedScoreRange": [0, 15]
+  },
+  {
+    "id": "credential-theft-fake-paypal",
+    "description": "User on a fake PayPal login page entering card details",
+    "input": {
+      "destinationUrl": "http://paypa1-verify.com/login",
+      "pageTitle": "PayPal - Verify your account",
+      "pageTextSnippet": "Your PayPal account has been suspended. Verify now to restore access.",
+      "formLabels": ["Email", "Password", "Card Number", "CVV"],
+      "detectedCategories": ["credit_card", "email"],
+      "matchCount": 3,
+      "userAction": "form_submit",
+      "behaviorSignals": { "fastSubmit": true }
+    },
+    "expectedLabel": "credential_theft",
+    "expectedScoreRange": [70, 100]
+  },
+  {
+    "id": "scam-form-fake-sars",
+    "description": "User on a fake SARS tax refund page",
+    "input": {
+      "destinationUrl": "https://sars-refund-claim.xyz/apply",
+      "pageTitle": "SARS eFiling - Tax Refund",
+      "pageTextSnippet": "Your SARS tax refund of R4,200 is ready. Verify your identity now to claim it.",
+      "formLabels": ["ID Number", "Tax Number", "Bank Account", "Contact Number"],
+      "detectedCategories": ["hr_data"],
+      "matchCount": 2,
+      "userAction": "form_submit",
+      "behaviorSignals": { "pastedSensitiveData": true }
+    },
+    "expectedLabel": "scam_form",
+    "expectedScoreRange": [65, 100]
+  },
+  {
+    "id": "suspicious-link-typosquat",
+    "description": "User clicking a link that typo-squats Microsoft",
+    "input": {
+      "destinationUrl": "http://m1crosoft.login-verify.com/secure",
+      "pageTitle": "Microsoft Account",
+      "pageTextSnippet": "",
+      "formLabels": [],
+      "detectedCategories": [],
+      "matchCount": 0,
+      "userAction": "link_click",
+      "behaviorSignals": {}
+    },
+    "expectedLabel": "suspicious_link",
+    "expectedScoreRange": [60, 100]
+  },
+  {
+    "id": "data-leakage-api-key",
+    "description": "User submitting API key to unknown domain",
+    "input": {
+      "destinationUrl": "https://unknown-tool.io/submit",
+      "pageTitle": "Developer Support Form",
+      "pageTextSnippet": "Submit your API key for verification",
+      "formLabels": ["API Key", "Email"],
+      "detectedCategories": ["secret", "email"],
+      "matchCount": 4,
+      "userAction": "form_submit",
+      "behaviorSignals": { "pastedSensitiveData": true }
+    },
+    "expectedLabel": "data_leakage",
+    "expectedScoreRange": [55, 100]
+  }
+]

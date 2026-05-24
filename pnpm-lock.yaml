@@ -57,6 +57,9 @@ importers:
 
   apps/extension:
     dependencies:
+      '@scamshield/ai-engine':
+        specifier: workspace:*
+        version: link:../../packages/ai-engine
       '@scamshield/detection-engine':
         specifier: workspace:*
         version: link:../../packages/detection-engine
@@ -85,6 +88,16 @@ importers:
       vite:
         specifier: ^6.4.2
         version: 6.4.2(@types/node@25.9.1)(yaml@2.9.0)
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.4(@types/node@25.9.1)(jsdom@26.1.0)(yaml@2.9.0)
+
+  packages/ai-engine:
+    dependencies:
+      '@scamshield/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+    devDependencies:
       vitest:
         specifier: ^3.1.1
         version: 3.2.4(@types/node@25.9.1)(jsdom@26.1.0)(yaml@2.9.0)

@@ -1,4 +1,4 @@
-import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSignal, ReplayPreviewItem } from "@scamshield/shared-types";
+import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSignal, ReplayPreviewItem, AiActionRisk } from "@scamshield/shared-types";
 import { buildRedactedText } from "@scamshield/detection-engine";
 import { t } from "../i18n";
 import { showLeakReplayModal } from "./leak-replay-modal";
@@ -28,6 +28,8 @@ export interface OverlayOptions {
    * Defaults to true if not set.
    */
   allowOverride?: boolean;
+  /** AI engine classification result for this submission. */
+  aiRisk?: AiActionRisk;
   onContinue?: () => void;
   onGoBack?: () => void;
   /** Called with the (possibly user-edited) sanitised text when the user
@@ -314,8 +316,36 @@ export function showOverlay(options: OverlayOptions): void {
     </div>`
     : "";
 
-  // Score bar (visual risk progress bar, always shown when score is available)
-  const scoreSectionHtml = scoreBarHtml;
+  // AI engine analysis panel
+  const AI_LABEL_ICONS: Record<string, string> = {
+    safe: "✅",
+    data_leakage: "💧",
+    credential_theft: "🔑",
+    scam_form: "🎣",
+    suspicious_link: "🔗",
+  };
+  const aiAnalysisHtml =
+    options.aiRisk && options.aiRisk.label !== "safe"
+      ? `
+    <div class="acc-overlay-ai-panel">
+      <div class="acc-overlay-section-label">AI Analysis</div>
+      <div class="acc-overlay-ai-row">
+        <span class="acc-overlay-ai-icon">${AI_LABEL_ICONS[options.aiRisk.label] ?? "⚠️"}</span>
+        <span class="acc-overlay-ai-label">${escapeHtml(options.aiRisk.label.replace(/_/g, " "))}</span>
+        <span class="acc-overlay-ai-score">${Math.round(options.aiRisk.score)}/100</span>
+        <span class="acc-overlay-ai-confidence">(${Math.round(options.aiRisk.confidence * 100)}% confidence)</span>
+      </div>
+      ${
+        options.aiRisk.explanation.length > 0
+          ? `<ul class="acc-overlay-ai-explanations">${options.aiRisk.explanation
+              .map((e) => `<li>${escapeHtml(e)}</li>`)
+              .join("")}</ul>`
+          : ""
+      }
+    </div>`
+      : "";
+
+
 
   // Redaction preview (initially hidden, shown when user clicks "Text anonymisieren")
   const canRedact = !!options.originalText && !!options.matches?.length;
@@ -421,6 +451,7 @@ export function showOverlay(options: OverlayOptions): void {
             : ""
         }
         ${explanationsHtml}
+        ${aiAnalysisHtml}
         ${redactSectionHtml}
       </div>
 
