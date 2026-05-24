@@ -53,7 +53,7 @@ Then load the extension in your browser and refresh ChatGPT/Claude pages after a
 Run the automated test suite:
 
 ```bash
-npx pnpm test
+npx pnpm build 
 ```
 
 ## Project Structure
