@@ -1,5 +1,8 @@
 /* ScamShield — Overlay v3 */
 
+/* ── Cyber typefaces ── */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
 @keyframes acc-fade-in {
   from {
     opacity: 0;
@@ -73,8 +76,7 @@
   background: rgba(0, 0, 0, 0.82) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif !important;
+  font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif !important;
   animation: acc-fade-in 0.2s ease-out !important;
   padding: 16px !important;
 }
@@ -1032,7 +1034,7 @@
 }
 
 .acc-overlay-lr-item-value {
-  font-family: "SF Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace;
+  font-family: "Space Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace;
   font-size: 11px;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.06);
@@ -1164,7 +1166,7 @@
   background: rgba(0, 0, 0, 0.7) !important;
   backdrop-filter: blur(16px) !important;
   -webkit-backdrop-filter: blur(16px) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif !important;
+  font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif !important;
   padding: 16px !important;
   /* Enter via opacity */
   opacity: 0;
@@ -1372,7 +1374,7 @@
 }
 
 .acc-lr-item-value {
-  font-family: "SF Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace;
+  font-family: "Space Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace;
   font-size: 12px;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.05);
@@ -1517,7 +1519,7 @@
   background: rgba(0, 0, 0, 0.72) !important;
   backdrop-filter: blur(16px) !important;
   -webkit-backdrop-filter: blur(16px) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif !important;
+  font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif !important;
   padding: 16px !important;
   opacity: 0;
   transition: opacity 0.22s ease !important;
@@ -1986,7 +1988,7 @@
   background: rgba(0, 0, 0, 0.88) !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif !important;
+  font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif !important;
   padding: 16px !important;
   opacity: 0;
   transition: opacity 0.22s ease !important;
@@ -2315,7 +2317,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: "Space Mono", ui-monospace, "SF Mono", monospace;
 }
 
 /* Actions */
@@ -2337,7 +2339,7 @@
   width: 100%;
   padding: 13px 20px;
   border-radius: 12px;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -2478,7 +2480,7 @@
 .ss-lw-url-value {
   font-size: 11px;
   color: rgba(255, 255, 255, 0.40);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: "Space Mono", ui-monospace, "SF Mono", monospace;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2556,7 +2558,7 @@
   width: 100%;
   padding: 9px 20px;
   border-radius: 10px;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif;
   font-size: 12.5px;
   font-weight: 600;
   color: #374151;

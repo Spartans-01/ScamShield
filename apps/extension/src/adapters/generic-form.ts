@@ -200,7 +200,7 @@ function showCheckingIndicator(form: HTMLFormElement): void {
   indicator.style.cssText = `
     position: fixed; top: 16px; right: 16px; z-index: 2147483647;
     background: #1a1a2e; color: #e0e0e0; padding: 12px 20px;
-    border-radius: 8px; font-size: 14px; font-family: system-ui, sans-serif;
+    border-radius: 8px; font-size: 14px; font-family: "Space Grotesk", system-ui, sans-serif;
     box-shadow: 0 4px 20px rgba(0,0,0,0.4);
     display: flex; align-items: center; gap: 10px;
   `;
@@ -255,7 +255,7 @@ export function showRiskWarning(risk: RiskAssessment, onProceed: () => void): vo
     position: fixed; inset: 0; z-index: 2147483647;
     background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);
     display: flex; align-items: center; justify-content: center;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
   `;
 
   overlay.innerHTML = `

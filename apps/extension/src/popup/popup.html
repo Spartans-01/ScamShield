@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ScamShield</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
       * {
         margin: 0;
@@ -51,7 +54,7 @@
       body {
         width: 340px;
         max-height: 600px;
-        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif;
         background: var(--bg);
         color: var(--text-1);
         overflow: hidden;
@@ -103,7 +106,7 @@
         font-size: 13.5px;
         font-weight: 700;
         color: var(--text-1);
-        letter-spacing: -0.02em;
+        letter-spacing: -0.01em;
       }
 
       .header-sub {
@@ -284,10 +287,11 @@
 
       .stat-number {
         font-size: 22px;
-        font-weight: 800;
-        letter-spacing: -0.04em;
+        font-weight: 700;
+        letter-spacing: -0.03em;
         line-height: 1;
         margin-bottom: 4px;
+        font-variant-numeric: tabular-nums;
       }
 
       .stat-number--total {
@@ -304,7 +308,8 @@
         font-size: 9.5px;
         color: var(--text-3);
         font-weight: 600;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
       }
 
       /* ── Info card ── */
