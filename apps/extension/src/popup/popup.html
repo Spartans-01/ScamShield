@@ -21,10 +21,10 @@
         --text-1: #f3f4f6;
         --text-2: #9ca3af;
         --text-3: #4b5563;
-        --blue: #3b82f6;
-        --indigo: #6366f1;
-        --green: #10b981;
-        --green-dim: rgba(16, 185, 129, 0.12);
+        --blue: #00e676;
+        --indigo: #00c853;
+        --green: #00e676;
+        --green-dim: rgba(0, 230, 118, 0.12);
         --amber: #f59e0b;
         --amber-dim: rgba(245, 158, 11, 0.1);
         --red: #ef4444;
@@ -42,7 +42,7 @@
         --text-1: #0f172a;
         --text-2: #475569;
         --text-3: #94a3b8;
-        --green-dim: rgba(16, 185, 129, 0.1);
+        --green-dim: rgba(0, 230, 118, 0.1);
         --amber-dim: rgba(245, 158, 11, 0.08);
         --red-dim: rgba(239, 68, 68, 0.08);
         --scrollbar-thumb: rgba(0, 0, 0, 0.12);
@@ -66,6 +66,7 @@
       .top-bar {
         height: 2px;
         background: linear-gradient(90deg, var(--blue) 0%, var(--indigo) 55%, transparent 100%);
+        box-shadow: 0 0 8px rgba(0, 230, 118, 0.6), 0 0 16px rgba(0, 230, 118, 0.3);
       }
 
       /* ── Header ── */
@@ -85,7 +86,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 4px 16px rgba(99, 102, 241, 0.45);
+        box-shadow: 0 4px 16px rgba(0, 230, 118, 0.45);
         flex-shrink: 0;
         margin-bottom: 12px;
       }
@@ -144,7 +145,7 @@
       }
 
       .tab-btn.is-active {
-        color: #818cf8;
+        color: #00e676;
       }
 
       .tab-btn.is-active::after {
@@ -199,7 +200,7 @@
 
       .status-card--active {
         background: var(--green-dim);
-        border-color: rgba(16, 185, 129, 0.2);
+        border-color: rgba(0, 230, 118, 0.2);
       }
       .status-card--inactive {
         background: var(--amber-dim);
@@ -231,7 +232,7 @@
       }
 
       .ping-ring--active {
-        background: rgba(16, 185, 129, 0.35);
+        background: rgba(0, 230, 118, 0.35);
       }
       .ping-ring--inactive {
         background: rgba(245, 158, 11, 0.3);
@@ -350,7 +351,7 @@
       .badge--active {
         background: var(--green-dim);
         color: #34d399;
-        border: 1px solid rgba(16, 185, 129, 0.2);
+        border: 1px solid rgba(0, 230, 118, 0.2);
       }
 
       .badge--na {
@@ -487,7 +488,7 @@
       }
 
       .connect-field:focus {
-        border-color: rgba(99, 102, 241, 0.5);
+        border-color: rgba(0, 230, 118, 0.5);
         background: var(--focus-bg);
       }
 
@@ -502,13 +503,13 @@
         font-weight: 700;
         cursor: pointer;
         letter-spacing: 0.02em;
-        box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+        box-shadow: 0 4px 16px rgba(0, 230, 118, 0.4);
         transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
         font-family: inherit;
       }
 
       .connect-btn:hover {
-        box-shadow: 0 6px 22px rgba(99, 102, 241, 0.55);
+        box-shadow: 0 6px 22px rgba(0, 230, 118, 0.55);
         transform: translateY(-1px);
       }
 
@@ -558,9 +559,9 @@
         display: flex;
         align-items: center;
         gap: 4px;
-        background: rgba(99, 102, 241, 0.1);
-        color: #818cf8;
-        border: 1px solid rgba(99, 102, 241, 0.2);
+        background: rgba(0, 230, 118, 0.1);
+        color: #00e676;
+        border: 1px solid rgba(0, 230, 118, 0.2);
         border-radius: 6px;
         padding: 3px 9px;
         font-size: 10.5px;
@@ -571,8 +572,8 @@
       }
 
       .prompt-add-btn:hover {
-        background: rgba(99, 102, 241, 0.18);
-        border-color: rgba(99, 102, 241, 0.35);
+        background: rgba(0, 230, 118, 0.18);
+        border-color: rgba(0, 230, 118, 0.35);
       }
 
       .prompt-list {
@@ -631,9 +632,9 @@
       .prompt-use-btn {
         flex: 1;
         padding: 5px 10px;
-        background: rgba(99, 102, 241, 0.1);
-        color: #818cf8;
-        border: 1px solid rgba(99, 102, 241, 0.2);
+        background: rgba(0, 230, 118, 0.1);
+        color: #00e676;
+        border: 1px solid rgba(0, 230, 118, 0.2);
         border-radius: 6px;
         font-size: 11px;
         font-weight: 700;
@@ -643,8 +644,8 @@
       }
 
       .prompt-use-btn:hover {
-        background: rgba(99, 102, 241, 0.2);
-        color: #a5b4fc;
+        background: rgba(0, 230, 118, 0.2);
+        color: #69f0ae;
       }
 
       .prompt-delete-btn {
@@ -680,8 +681,8 @@
 
       /* ── Add/Edit prompt form ── */
       .prompt-form {
-        background: rgba(99, 102, 241, 0.05);
-        border: 1px solid rgba(99, 102, 241, 0.15);
+        background: rgba(0, 230, 118, 0.05);
+        border: 1px solid rgba(0, 230, 118, 0.15);
         border-radius: 10px;
         padding: 12px;
         margin-bottom: 10px;
@@ -690,7 +691,7 @@
       .prompt-form-title {
         font-size: 11px;
         font-weight: 700;
-        color: #818cf8;
+        color: #00e676;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         margin-bottom: 10px;
@@ -715,7 +716,7 @@
       }
 
       .prompt-field:focus {
-        border-color: rgba(99, 102, 241, 0.4);
+        border-color: rgba(0, 230, 118, 0.4);
         background: var(--focus-bg);
       }
 
@@ -803,14 +804,14 @@
         color: var(--text-3);
       }
       [data-theme="light"] .tab-btn.is-active {
-        color: #4f46e5;
+        color: #00a040;
       }
       [data-theme="light"] .empty-state-icon {
         color: var(--border);
       }
       [data-theme="light"] .prompt-form {
-        background: rgba(99, 102, 241, 0.06);
-        border-color: rgba(99, 102, 241, 0.2);
+        background: rgba(0, 230, 118, 0.06);
+        border-color: rgba(0, 230, 118, 0.2);
       }
       [data-theme="light"] .prompt-field {
         background: rgba(0, 0, 0, 0.03);
@@ -883,8 +884,8 @@
         letter-spacing: 0.04em;
         padding: 1px 5px;
         border-radius: 4px;
-        background: rgba(99, 102, 241, 0.12);
-        color: #6366f1;
+        background: rgba(0, 230, 118, 0.12);
+        color: #00c853;
         margin-right: 2px;
       }
       .activity-risk--critical { background: rgba(239,68,68,0.12); color: #ef4444; }
