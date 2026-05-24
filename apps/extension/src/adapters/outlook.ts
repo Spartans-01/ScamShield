@@ -9,10 +9,11 @@
  * 1. Compose protection (standard BaseAdapter)
  *    Intercepts email sends and scans the body for sensitive data.
  *
- * 2. Reading protection (passive email scanner)
+ * 2. Reading protection (modal email scanner)
  *    Scans opened emails for urgency language, brand impersonation, and
- *    suspicious links. Injects a non-blocking warning banner when risk is
- *    detected. Intercepts clicks on suspicious links.
+ *    suspicious links. Shows a full-screen modal when risk is detected,
+ *    requiring the user to acknowledge before reading. Intercepts clicks
+ *    on suspicious links with a confirmation modal.
  */
 
 import { BaseAdapter } from "./base";
@@ -26,6 +27,7 @@ import {
   mergeWithMLResult,
 } from "@scamshield/ai-engine";
 import type { MLServiceResponse } from "@scamshield/ai-engine";
+import { showEmailScanModal, showLinkWarningModal } from "../overlay/email-modal";
 
 /** Proxy ML calls through background to avoid mixed-content blocking on HTTPS pages. */
 async function mlTransport(url: string): Promise<MLServiceResponse | null> {
@@ -37,185 +39,9 @@ async function mlTransport(url: string): Promise<MLServiceResponse | null> {
   }
 }
 
-// ── Reuse the same CSS / helpers as the Gmail adapter ────────────────────────
-// (We declare minimal inline styles to avoid importing from gmail.ts)
-
-const EMAIL_BANNER_CSS = `
-.scamshield-owa-banner {
-  all: initial;
-  display: block !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif !important;
-  margin: 0 0 12px 0 !important;
-  border-radius: 10px !important;
-  overflow: hidden !important;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.18) !important;
-  animation: ss-owa-slide 0.28s cubic-bezier(0.22,1,0.36,1) !important;
-}
-@keyframes ss-owa-slide {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.scamshield-owa-banner--high, .scamshield-owa-banner--critical {
-  border: 1.5px solid #f87171 !important;
-  background: #1a0a0a !important;
-}
-.scamshield-owa-banner--medium {
-  border: 1.5px solid #fb923c !important;
-  background: #1a0f06 !important;
-}
-.scamshield-owa-banner-header {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  padding: 10px 14px !important;
-  background: rgba(255,255,255,0.04) !important;
-}
-.scamshield-owa-banner-icon { font-size: 18px !important; flex-shrink: 0 !important; }
-.scamshield-owa-banner-title {
-  flex: 1 !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  color: #f87171 !important;
-}
-.scamshield-owa-banner-score {
-  font-size: 11px !important;
-  color: rgba(255,255,255,0.55) !important;
-}
-.scamshield-owa-banner-dismiss {
-  all: unset !important;
-  cursor: pointer !important;
-  font-size: 18px !important;
-  color: rgba(255,255,255,0.4) !important;
-  padding: 2px 4px !important;
-  border-radius: 4px !important;
-}
-.scamshield-owa-banner-dismiss:hover { color: rgba(255,255,255,0.8) !important; }
-.scamshield-owa-banner-reasons {
-  padding: 8px 14px 10px 42px !important;
-  border-top: 1px solid rgba(255,255,255,0.06) !important;
-}
-.scamshield-owa-banner-reasons ul {
-  all: unset !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 4px !important;
-  list-style: none !important;
-}
-.scamshield-owa-banner-reasons li {
-  font-size: 12px !important;
-  color: rgba(255,255,255,0.72) !important;
-  display: flex !important;
-  align-items: flex-start !important;
-  gap: 6px !important;
-}
-.scamshield-owa-banner-reasons li::before {
-  content: "›" !important;
-  color: #f87171 !important;
-  font-weight: bold !important;
-  flex-shrink: 0 !important;
-}
-.scamshield-owa-banner-footer {
-  padding: 6px 14px 10px 14px !important;
-  text-align: right !important;
-  font-size: 11px !important;
-  color: rgba(255,255,255,0.3) !important;
-}
-
-/* ── Outlook link warning ── */
-.scamshield-owa-link-backdrop {
-  all: initial !important;
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 2147483647 !important;
-  background: rgba(0,0,0,0.75) !important;
-  backdrop-filter: blur(8px) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif !important;
-}
-.scamshield-owa-link-card {
-  background: #0d0d15 !important;
-  border: 1.5px solid #f87171 !important;
-  border-radius: 16px !important;
-  padding: 24px !important;
-  max-width: 420px !important;
-  width: calc(100% - 32px) !important;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.6) !important;
-}
-.scamshield-owa-link-title {
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  color: #f87171 !important;
-  margin-bottom: 10px !important;
-}
-.scamshield-owa-link-url {
-  font-size: 11px !important;
-  color: rgba(255,255,255,0.45) !important;
-  word-break: break-all !important;
-  margin-bottom: 12px !important;
-  font-family: monospace !important;
-  background: rgba(255,255,255,0.05) !important;
-  padding: 6px 10px !important;
-  border-radius: 6px !important;
-}
-.scamshield-owa-link-reasons { margin-bottom: 16px !important; }
-.scamshield-owa-link-reason {
-  font-size: 12px !important;
-  color: rgba(255,255,255,0.72) !important;
-  margin-bottom: 6px !important;
-  padding-left: 12px !important;
-  position: relative !important;
-}
-.scamshield-owa-link-reason::before {
-  content: "›" !important;
-  position: absolute !important;
-  left: 0 !important;
-  color: #f87171 !important;
-}
-.scamshield-owa-link-actions {
-  display: flex !important;
-  gap: 10px !important;
-  justify-content: flex-end !important;
-}
-.scamshield-owa-link-btn {
-  all: unset !important;
-  cursor: pointer !important;
-  padding: 8px 18px !important;
-  border-radius: 8px !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-}
-.scamshield-owa-link-btn--back { background: #f87171 !important; color: #fff !important; }
-.scamshield-owa-link-btn--proceed {
-  color: rgba(255,255,255,0.4) !important;
-  border: 1px solid rgba(255,255,255,0.12) !important;
-}
-`;
-
-const CSS_ID = "scamshield-owa-styles";
-
-function ensureStyles(): void {
-  if (document.getElementById(CSS_ID)) return;
-  const style = document.createElement("style");
-  style.id = CSS_ID;
-  style.textContent = EMAIL_BANNER_CSS;
-  document.head.appendChild(style);
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+// ── Email content extraction ──────────────────────────────────────────────────
 
 const SCANNED_ATTR = "data-scamshield-owa-scanned";
-let bannerCounter = 0;
-
-// ── Email content extraction ──────────────────────────────────────────────────
 
 function extractOutlookEmailContent(): {
   subject: string;
@@ -246,102 +72,6 @@ function extractOutlookEmailContent(): {
     .filter((href) => href.startsWith("http"));
 
   return { subject, body, links };
-}
-
-// ── Banner injection ──────────────────────────────────────────────────────────
-
-function injectOutlookBanner(
-  targetEl: HTMLElement,
-  score: number,
-  label: string,
-  reasons: string[],
-): void {
-  ensureStyles();
-
-  const bannerId = `scamshield-owa-banner-${++bannerCounter}`;
-  const level = score >= 70 ? "critical" : score >= 45 ? "high" : "medium";
-
-  const labelText =
-    label === "credential_theft"
-      ? "Credential Theft Attempt"
-      : label === "scam_form"
-        ? "Scam / Impersonation Email"
-        : label === "suspicious_link"
-          ? "Suspicious Link Detected"
-          : "Potential Scam Detected";
-
-  const reasonsHtml = reasons
-    .slice(0, 4)
-    .map((r) => `<li>${escapeHtml(r)}</li>`)
-    .join("");
-
-  const banner = document.createElement("div");
-  banner.id = bannerId;
-  banner.className = `scamshield-owa-banner scamshield-owa-banner--${level}`;
-  banner.setAttribute("role", "alert");
-  banner.innerHTML = `
-    <div class="scamshield-owa-banner-header">
-      <span class="scamshield-owa-banner-icon">🛡️</span>
-      <span class="scamshield-owa-banner-title">ScamShield — ${escapeHtml(labelText)}</span>
-      <span class="scamshield-owa-banner-score">Risk: ${score}/100</span>
-      <button class="scamshield-owa-banner-dismiss" aria-label="Dismiss" data-id="${bannerId}">✕</button>
-    </div>
-    <div class="scamshield-owa-banner-reasons"><ul>${reasonsHtml}</ul></div>
-    <div class="scamshield-owa-banner-footer">ScamShield AI Email Protection</div>
-  `;
-
-  banner.querySelector(".scamshield-owa-banner-dismiss")?.addEventListener("click", () => {
-    banner.remove();
-  });
-
-  targetEl.insertAdjacentElement("beforebegin", banner);
-}
-
-// ── Link warning popup ────────────────────────────────────────────────────────
-
-function showOutlookLinkWarning(url: string, reasons: string[]): Promise<boolean> {
-  ensureStyles();
-
-  return new Promise((resolve) => {
-    const backdrop = document.createElement("div");
-    backdrop.className = "scamshield-owa-link-backdrop";
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-
-    const reasonsHtml = reasons
-      .slice(0, 5)
-      .map((r) => `<div class="scamshield-owa-link-reason">${escapeHtml(r)}</div>`)
-      .join("");
-
-    backdrop.innerHTML = `
-      <div class="scamshield-owa-link-card">
-        <div class="scamshield-owa-link-title">🛡️ ScamShield — Suspicious Link</div>
-        <div class="scamshield-owa-link-url">${escapeHtml(url.slice(0, 120))}${url.length > 120 ? "…" : ""}</div>
-        <div class="scamshield-owa-link-reasons">${reasonsHtml}</div>
-        <div class="scamshield-owa-link-actions">
-          <button class="scamshield-owa-link-btn scamshield-owa-link-btn--proceed">Proceed Anyway</button>
-          <button class="scamshield-owa-link-btn scamshield-owa-link-btn--back">Go Back (Recommended)</button>
-        </div>
-      </div>
-    `;
-
-    backdrop.querySelector(".scamshield-owa-link-btn--back")?.addEventListener("click", () => {
-      backdrop.remove();
-      resolve(false);
-    });
-    backdrop.querySelector(".scamshield-owa-link-btn--proceed")?.addEventListener("click", () => {
-      backdrop.remove();
-      resolve(true);
-    });
-    backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) {
-        backdrop.remove();
-        resolve(false);
-      }
-    });
-
-    document.body.appendChild(backdrop);
-  });
 }
 
 // ── Adapter ───────────────────────────────────────────────────────────────────
@@ -531,17 +261,14 @@ export class OutlookAdapter extends BaseAdapter {
 
     if (aiResult.score <= 30 && reasons.length < 2) return;
 
-    const containerEl =
-      document.querySelector<HTMLElement>(".ms-ScrollablePane--contentContainer") ??
-      bodyEl.parentElement ??
-      bodyEl;
-
-    injectOutlookBanner(
-      containerEl,
-      aiResult.score,
-      aiResult.label,
-      [...reasons, ...aiResult.explanation.slice(0, 2)],
-    );
+    // Show professional scan modal — user must acknowledge before reading
+    void showEmailScanModal({
+      subject,
+      score: aiResult.score,
+      label: aiResult.label,
+      reasons: [...reasons, ...aiResult.explanation.slice(0, 2)],
+      suspiciousLinks: suspiciousLinks.slice(0, 4),
+    });
   }
 
   // ── Link interceptor ──────────────────────────────────────────────────────
@@ -592,7 +319,11 @@ export class OutlookAdapter extends BaseAdapter {
         aiResult = mergeWithMLResult(aiResult, mlResult);
       }
 
-      const proceed = await showOutlookLinkWarning(href, aiResult.explanation);
+      const proceed = await showLinkWarningModal({
+        url: href,
+        reasons: aiResult.explanation,
+        score: aiResult.score,
+      });
       if (proceed) {
         window.open(href, "_blank", "noopener,noreferrer");
       }

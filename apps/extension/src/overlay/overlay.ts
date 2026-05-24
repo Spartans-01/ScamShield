@@ -2,6 +2,7 @@ import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSi
 import { buildRedactedText } from "@scamshield/detection-engine";
 import { t } from "../i18n";
 import { showLeakReplayModal } from "./leak-replay-modal";
+import { showWhyBlockedModal } from "./why-blocked-modal";
 
 export interface OverlayOptions {
   action: PolicyAction;
@@ -274,76 +275,27 @@ export function showOverlay(options: OverlayOptions): void {
     })
     .join("");
 
-  // Structured explanations per detected category
-  const explanationsHtml = options.categories.length
-    ? `
-    <div class="acc-overlay-reasons">
-      <button class="acc-overlay-reasons-toggle" aria-expanded="false" id="acc-reasons-toggle">
-        ${escapeHtml(t("overlay_why_blocked"))}
-        ${ICON_CHEVRON}
-      </button>
-      <div class="acc-overlay-reasons-body" id="acc-reasons-body">
-        ${options.categories
-          .map((cat) => {
-            const exp = categoryExplanation(cat);
-            const label = escapeHtml(categoryLabel(cat));
-            const icon = CATEGORY_ICONS[cat] ?? FALLBACK_ICON;
-            return `
-            <div class="acc-overlay-explanation">
-              <div class="acc-overlay-explanation-header">
-                ${icon}
-                <span>${label}</span>
-              </div>
-              <p class="acc-overlay-explanation-risk">${escapeHtml(exp.risk)}</p>
-              <div class="acc-overlay-explanation-action">
-                <span class="acc-overlay-explanation-action-label">${escapeHtml(t("overlay_recommendation_label"))}</span>
-                ${escapeHtml(exp.action)}
-              </div>
-            </div>`;
-          })
-          .join("")}
-        ${riskSignalsHtml}
-        ${
-          options.reasons.length
-            ? `
-          <div class="acc-overlay-policy-reasons">
-            <span class="acc-overlay-policy-reasons-label">${escapeHtml(t("overlay_triggered_policies"))}</span>
-            <ul>${options.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
-          </div>`
-            : ""
-        }
-      </div>
-    </div>`
-    : "";
-
-  // AI engine analysis panel
-  const AI_LABEL_ICONS: Record<string, string> = {
-    safe: "✅",
-    data_leakage: "💧",
-    credential_theft: "🔑",
-    scam_form: "🎣",
-    suspicious_link: "🔗",
-  };
-  const aiAnalysisHtml =
-    options.aiRisk && options.aiRisk.label !== "safe"
+  // "Why was this blocked?" — opens a dedicated modal
+  const whyBlockedBtnHtml =
+    options.categories.length > 0 ||
+    (options.aiRisk && options.aiRisk.label !== "safe") ||
+    options.reasons.length > 0
       ? `
-    <div class="acc-overlay-ai-panel">
-      <div class="acc-overlay-section-label">AI Analysis</div>
-      <div class="acc-overlay-ai-row">
-        <span class="acc-overlay-ai-icon">${AI_LABEL_ICONS[options.aiRisk.label] ?? "⚠️"}</span>
-        <span class="acc-overlay-ai-label">${escapeHtml(options.aiRisk.label.replace(/_/g, " "))}</span>
-        <span class="acc-overlay-ai-score">${Math.round(options.aiRisk.score)}/100</span>
-        <span class="acc-overlay-ai-confidence">(${Math.round(options.aiRisk.confidence * 100)}% confidence)</span>
-      </div>
-      ${
-        options.aiRisk.explanation.length > 0
-          ? `<ul class="acc-overlay-ai-explanations">${options.aiRisk.explanation
-              .map((e) => `<li>${escapeHtml(e)}</li>`)
-              .join("")}</ul>`
-          : ""
-      }
-    </div>`
+    <button class="acc-overlay-btn acc-overlay-btn--why-blocked" id="acc-overlay-why-blocked">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <line x1="12" y1="8" x2="12" y2="13"/>
+        <circle cx="12" cy="16.5" r="0.6" fill="currentColor" stroke="none"/>
+      </svg>
+      ${escapeHtml(t("overlay_why_blocked"))}
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;opacity:0.45">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    </button>`
       : "";
+
 
 
 
@@ -450,8 +402,7 @@ export function showOverlay(options: OverlayOptions): void {
         `
             : ""
         }
-        ${explanationsHtml}
-        ${aiAnalysisHtml}
+        ${whyBlockedBtnHtml}
         ${redactSectionHtml}
       </div>
 
@@ -472,13 +423,17 @@ export function showOverlay(options: OverlayOptions): void {
   // Focus primary action
   (document.getElementById("acc-overlay-back") as HTMLElement | null)?.focus();
 
-  // Collapsible explanations toggle
-  document.getElementById("acc-reasons-toggle")?.addEventListener("click", () => {
-    const toggle = document.getElementById("acc-reasons-toggle")!;
-    const body = document.getElementById("acc-reasons-body")!;
-    const open = toggle.getAttribute("aria-expanded") === "true";
-    toggle.setAttribute("aria-expanded", String(!open));
-    body.classList.toggle("is-open", !open);
+  // "Why was this blocked?" — opens dedicated modal
+  document.getElementById("acc-overlay-why-blocked")?.addEventListener("click", () => {
+    showWhyBlockedModal({
+      categories: options.categories,
+      reasons: options.reasons,
+      riskScore: options.riskScore,
+      riskLevel: options.riskLevel,
+      riskSignals: options.riskSignals,
+      aiRisk: options.aiRisk,
+      theme: options.theme,
+    });
   });
 
   // Back / Go Back button
