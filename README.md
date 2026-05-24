@@ -21,7 +21,11 @@ cd ScamShield
 npx pnpm install
 npx pnpm build
 ```
+## Download pnpm
 
+```bash
+npm install -g pnpm@latest-11
+```
 ### Load in Browser
 
 **Microsoft Edge or Chrome:**
