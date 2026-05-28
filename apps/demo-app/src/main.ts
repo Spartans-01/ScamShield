@@ -21,7 +21,6 @@ function isOverridable(result: ScanResult): boolean {
 }
 
 
-// ── Demo scenario tabs ───────────────────────────────────────────────────────
 
 document.querySelectorAll<HTMLButtonElement>("[role='tab'][data-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -40,7 +39,6 @@ document.querySelectorAll<HTMLButtonElement>("[role='tab'][data-tab]").forEach((
   });
 });
 
-// ── Package manager tabs ──────────────────────────────────────────────────────
 
 document.querySelectorAll<HTMLButtonElement>("[data-pkg]").forEach((btn) => {
   btn.addEventListener("click", () => {

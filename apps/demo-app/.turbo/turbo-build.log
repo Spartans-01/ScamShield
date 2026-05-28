@@ -10,4 +10,4 @@ computing gzip size...
 [2mdist/[22m[32mindex.html                 [39m[1m[2m42.27 kB[22m[1m[22m[2m │ gzip:  8.86 kB[22m
 [2mdist/[22m[35massets/index-DrTTnb4s.css  [39m[1m[2m20.00 kB[22m[1m[22m[2m │ gzip:  4.29 kB[22m
 [2mdist/[22m[36massets/index-BmqUb_KY.js   [39m[1m[2m29.40 kB[22m[1m[22m[2m │ gzip: 10.71 kB[22m
-[32m✓ built in 357ms[39m
+[32m✓ built in 577ms[39m

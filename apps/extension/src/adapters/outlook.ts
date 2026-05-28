@@ -41,8 +41,6 @@ async function mlTransport(url: string): Promise<MLServiceResponse | null> {
 
 // ── Email content extraction ──────────────────────────────────────────────────
 
-const SCANNED_ATTR = "data-scamshield-owa-scanned";
-
 function extractOutlookEmailContent(): {
   subject: string;
   body: string;
@@ -56,13 +54,29 @@ function extractOutlookEmailContent(): {
     document.querySelector<HTMLElement>("div[class*='subject']");
   const subject = subjectEl?.innerText?.trim() ?? "";
 
-  // Body: Outlook reading pane or popup
-  const bodyEl =
-    document.querySelector<HTMLElement>('[aria-label="Message body"]') ??
+  // Body: OWA classic — direct selectors; new Outlook — same-origin iframe
+  // Exclude [contenteditable] so the compose window is never mistaken for the reading pane.
+  let bodyEl: HTMLElement | null =
+    document.querySelector<HTMLElement>('[aria-label="Message body"]:not([contenteditable])') ??
     document.querySelector<HTMLElement>(".customScrollBar .ReadingPaneContents") ??
     document.querySelector<HTMLElement>('[data-unique-id="MessageContent"]') ??
-    document.querySelector<HTMLElement>(".allowTextSelection") ??
+    document.querySelector<HTMLElement>(".allowTextSelection:not([contenteditable])") ??
     null;
+
+  // New Outlook (2024+): reading pane body lives in a same-origin iframe.
+  if (!bodyEl) {
+    for (const frame of Array.from(document.querySelectorAll<HTMLIFrameElement>("iframe"))) {
+      try {
+        const fb = frame.contentDocument?.body;
+        if (fb && fb.innerText?.trim().length > 50) {
+          bodyEl = fb;
+          break;
+        }
+      } catch {
+        // cross-origin iframe — skip
+      }
+    }
+  }
 
   if (!bodyEl) return null;
 
@@ -84,6 +98,10 @@ export class OutlookAdapter extends BaseAdapter {
 
   private readingObserver: MutationObserver | null = null;
   private linkHandler: ((e: MouseEvent) => void) | null = null;
+  /** Fingerprint of the last scanned email — prevents re-scanning the same email when Outlook reuses DOM elements during SPA navigation. */
+  private lastScannedFingerprint: string | null = null;
+  /** Debounce timer for the MutationObserver. */
+  private scanTimer: ReturnType<typeof setTimeout> | null = null;
 
   matches(url: string): boolean {
     try {
@@ -153,6 +171,8 @@ export class OutlookAdapter extends BaseAdapter {
 
   destroy(): void {
     super.destroy();
+    if (this.scanTimer) clearTimeout(this.scanTimer);
+    this.scanTimer = null;
     this.readingObserver?.disconnect();
     this.readingObserver = null;
     if (this.linkHandler) {
@@ -164,10 +184,17 @@ export class OutlookAdapter extends BaseAdapter {
   // ── Reading scanner ───────────────────────────────────────────────────────
 
   private startReadingScanner(): void {
+    // Only run the reading scanner in the top-level frame.
+    // With all_frames:true the content script also runs in Outlook's compose/body
+    // iframes — those should not re-trigger the reading scanner.
+    if (window !== window.top) return;
+
     this.tryScanOpenEmail();
 
     this.readingObserver = new MutationObserver(() => {
-      this.tryScanOpenEmail();
+      // Debounce: Outlook SPA fires many mutations on each email open.
+      if (this.scanTimer) clearTimeout(this.scanTimer);
+      this.scanTimer = setTimeout(() => this.tryScanOpenEmail(), 150);
     });
 
     this.readingObserver.observe(document.body, {
@@ -181,21 +208,29 @@ export class OutlookAdapter extends BaseAdapter {
   }
 
   private async tryScanOpenEmailAsync(): Promise<void> {
-    // Target: Outlook reading pane content area
-    const bodyEl =
-      document.querySelector<HTMLElement>('[aria-label="Message body"]') ??
-      document.querySelector<HTMLElement>(".ReadingPaneContents") ??
-      document.querySelector<HTMLElement>('[data-unique-id="MessageContent"]');
-
-    if (!bodyEl) return;
-    if (bodyEl.hasAttribute(SCANNED_ATTR)) return;
-    bodyEl.setAttribute(SCANNED_ATTR, "1");
+    // Confirm that a reading pane (or same-origin iframe) is present before paying
+    // the cost of full content extraction.
+    const hasBody =
+      document.querySelector('[aria-label="Message body"]:not([contenteditable])') !== null ||
+      document.querySelector(".ReadingPaneContents") !== null ||
+      document.querySelector('[data-unique-id="MessageContent"]') !== null ||
+      Array.from(document.querySelectorAll<HTMLIFrameElement>("iframe")).some((f) => {
+        try { return (f.contentDocument?.body?.innerText?.trim().length ?? 0) > 50; }
+        catch { return false; }
+      });
+    if (!hasBody) return;
 
     const content = extractOutlookEmailContent();
     if (!content) return;
 
     const { subject, body, links } = content;
     if (!subject && !body) return;
+
+    // Deduplicate: Outlook SPA reuses reading-pane DOM elements across navigation.
+    // Compare a content fingerprint instead of stamping a DOM attribute.
+    const fingerprint = `${subject}::${body.slice(0, 100)}`;
+    if (fingerprint === this.lastScannedFingerprint) return;
+    this.lastScannedFingerprint = fingerprint;
 
     const hostname = window.location.hostname;
     const urgencyPhrases = detectUrgencySignals(subject, body);
@@ -322,6 +357,7 @@ export class OutlookAdapter extends BaseAdapter {
 
       // Only intercept links in the Outlook reading pane
       const inReadingPane =
+        window !== window.top || // inside email body iframe every link is an email link
         anchor.closest('[aria-label="Message body"]') !== null ||
         anchor.closest(".ReadingPaneContents") !== null ||
         anchor.closest('[data-unique-id="MessageContent"]') !== null;
