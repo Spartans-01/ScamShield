@@ -1,0 +1,288 @@
+/* All pages except the documentation. One file, so that the next page needs no new one. */
+@import "./base.css";
+@import "./stage.css";
+@import "./site/deck.css";
+@import "./site/join.css";
+@import "./site/hero.css";
+@import "./site/why.css";
+@import "./site/how.css";
+@import "./site/replay.css";
+@import "./site/extension.css";
+@import "./site/sdk.css";
+@import "./site/people.css";
+@import "./site/motion.css";
+
+/* ── Every part is one screen: its head and its content are seen together ── */
+
+main > :where(section:not(.deck, .join)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  width: min(var(--wide), 100% - 48px);
+  margin-inline: auto;
+  padding-block: clamp(40px, 7svh, 72px);
+}
+@media (min-width: 900px) {
+  main > :where(section:not(.deck, .join)) {
+    min-height: var(--room);
+    padding-block: clamp(16px, 3.4svh, 44px);
+  }
+  /* The last screen: the way to the next page, with the footer below it */
+  main > .next {
+    min-height: calc(var(--room) - 372px);
+  }
+  main ~ .end {
+    margin-top: 28px;
+  }
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 560;
+  color: var(--accent);
+}
+.more .icon {
+  transition: transform 0.3s var(--ease);
+}
+@media (hover: hover) {
+  .more:hover .icon {
+    transform: translate(3px, -3px);
+  }
+}
+
+/* ── First words of a page ── */
+
+.page-head {
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2.8svh, 30px);
+  margin-bottom: clamp(26px, 7svh, 76px);
+  text-align: center;
+}
+.page-head h1 {
+  max-width: 1240px;
+  font-size: clamp(42px, min(6.4vw, 11.6svh), 96px);
+}
+/* Title and text share one row where a large tool stands below them */
+.first:has(.stage, .player) .page-head {
+  gap: 10px 48px;
+  margin-bottom: clamp(14px, 2.8svh, 34px);
+}
+.first:has(.stage, .player) h1 {
+  font-size: clamp(36px, min(4.4vw, 7.6svh), 70px);
+}
+@media (min-width: 900px) {
+  .first:has(.stage, .player) .page-head {
+    grid-template-columns: auto minmax(0, 340px);
+    justify-content: space-between;
+    align-items: end;
+    justify-items: start;
+    text-align: left;
+  }
+  .first:has(.stage, .player) .page-head p {
+    text-align: right;
+  }
+}
+.page-head .actions {
+  justify-content: center;
+  margin-top: clamp(18px, 3.8svh, 34px);
+}
+.page-head p {
+  max-width: 560px;
+  text-wrap: balance;
+  font-size: clamp(17px, 2.5svh, 20px);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.page-head .word > span {
+  animation: rise-up 1.05s cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--i) * 60ms + 120ms) backwards;
+}
+.page-head > :not(h1) {
+  animation: rise 0.9s 0.42s var(--ease) backwards;
+}
+@keyframes rise-up {
+  from {
+    transform: translateY(112%) rotate(5deg);
+  }
+}
+
+/* ── Heads of the larger parts ── */
+
+.part-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 48px;
+  align-items: end;
+  margin-bottom: clamp(18px, 3.6svh, 42px);
+}
+.part-head h2,
+.get h2,
+.contact h2 {
+  font-size: var(--big);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.part-head p {
+  max-width: 340px;
+  text-align: right;
+  text-wrap: balance;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* ── Words below the live form ── */
+
+.promise {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 48px;
+  padding: clamp(12px, 2.2svh, 24px) 14px 0;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+.promise p {
+  display: flex;
+  gap: 12px;
+}
+.promise .icon {
+  margin-top: 3px;
+  color: var(--accent);
+}
+.promise b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ── The way to the next page ── */
+
+main > .next {
+  display: grid;
+  align-content: end;
+  width: min(var(--wide), 100% - 48px);
+  margin: 0 auto;
+  padding: clamp(24px, 4.6svh, 42px) 48px clamp(26px, 5svh, 46px);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--card);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.next small {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.next b {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  font: 550 clamp(34px, min(5vw, 8.8svh), 78px) / 1.04 var(--font);
+  letter-spacing: -0.045em;
+}
+.next .icon {
+  width: clamp(30px, 4vw, 52px);
+  height: auto;
+  transition: transform 0.5s var(--ease);
+}
+/* Green fills the card from the corner where the arrow points */
+.next::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent-solid);
+  clip-path: circle(0 at 94% 60%);
+  transition: clip-path 0.7s var(--ease);
+}
+.next,
+.next small {
+  transition: color 0.35s;
+}
+@media (hover: hover) {
+  .next:hover::before {
+    clip-path: circle(140% at 94% 60%);
+  }
+  .next:hover,
+  .next:hover small {
+    color: var(--on-accent);
+  }
+  .next:hover .icon {
+    transform: translate(8px, -8px);
+  }
+}
+.next:focus-visible::before {
+  clip-path: circle(140% at 94% 60%);
+}
+.next:focus-visible,
+.next:focus-visible small {
+  color: var(--on-accent);
+}
+
+@media (max-width: 860px) {
+  .promise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .part-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .part-head p {
+    max-width: 460px;
+    text-align: left;
+  }
+  main > .next {
+    padding-inline: 28px;
+  }
+}
+@media (max-width: 720px) {
+  main > :where(section:not(.deck, .join)),
+  main > .next {
+    width: calc(100% - 32px);
+  }
+  main > .first {
+    padding-block: clamp(18px, 3.4svh, 40px);
+  }
+  .page-head {
+    gap: 10px;
+    margin-bottom: clamp(18px, 3.2svh, 34px);
+  }
+  .first:has(.stage, .player) .page-head {
+    margin-bottom: 12px;
+  }
+  .first:has(.stage, .player) .page-head p {
+    display: none;
+  }
+  .page-head p,
+  .part-head p {
+    font-size: 17px;
+  }
+  .part-head {
+    gap: 8px;
+  }
+  /* On a phone these stand beside each other, and the next one looks in */
+  .ways,
+  .plain,
+  .habits ol {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 86%;
+    gap: 12px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 16px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  :is(.ways, .plain, .habits ol) > * {
+    scroll-snap-align: start;
+    opacity: 1 !important;
+  }
+}

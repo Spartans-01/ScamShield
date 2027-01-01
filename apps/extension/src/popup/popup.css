@@ -48,7 +48,7 @@ ul {
   flex: none;
 }
 :focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 h2 {
@@ -71,10 +71,10 @@ h2 {
   display: block;
 }
 .guard-body {
-  fill: var(--green-solid);
+  fill: var(--accent-solid);
 }
 .guard-eyes {
-  fill: var(--bg);
+  fill: var(--on-accent);
   transform-origin: 12px 11px;
 }
 .icon-btn {
@@ -108,10 +108,9 @@ h2 {
   height: 60px;
   margin-bottom: 9px;
   border-radius: 20px;
-  background: var(--green-soft);
+  background: var(--accent-soft);
 }
 .hero-guard .guard-eyes {
-  fill: color-mix(in srgb, var(--green-soft), var(--bg) 88%);
   animation: blink 5s 1.2s infinite;
 }
 .hero[data-state="on"] .hero-guard::before,
@@ -120,7 +119,7 @@ h2 {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 1.5px solid var(--green);
+  border: 1.5px solid var(--accent);
   opacity: 0;
   animation: pulse 3.2s infinite ease-out;
 }
@@ -201,6 +200,10 @@ main {
   overflow-y: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+/* The bar only shows while somebody points at the list */
+main:hover {
   scrollbar-color: var(--line-2) transparent;
 }
 .panel {
@@ -253,7 +256,7 @@ main {
   --tone: var(--red-solid);
 }
 [data-kind="cleaned"] {
-  --tone: var(--green-solid);
+  --tone: var(--accent-solid);
 }
 [data-kind="sent"] {
   --tone: var(--amber-solid);
@@ -384,7 +387,7 @@ main {
   margin-left: auto;
   font-style: normal;
   font-size: 12.5px;
-  color: var(--green);
+  color: var(--accent);
 }
 .chevron {
   transition: transform 0.2s;
@@ -422,7 +425,7 @@ textarea::placeholder {
 }
 input:focus,
 textarea:focus {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 .btn {
   padding: 9px 16px;
@@ -435,11 +438,11 @@ textarea:focus {
   background: var(--raise-2);
 }
 .btn--main {
-  background: var(--green-solid);
-  color: var(--on-green);
+  background: var(--accent-solid);
+  color: var(--on-accent);
 }
 .btn--main:hover {
-  background: var(--green-solid-hover);
+  background: var(--accent-solid-hover);
 }
 .btn--quiet {
   background: none;
@@ -460,7 +463,7 @@ textarea:focus {
   gap: 5px;
   padding: 4px 6px;
   border-radius: 8px;
-  color: var(--green);
+  color: var(--accent);
   font-weight: 560;
 }
 .prompt-form {

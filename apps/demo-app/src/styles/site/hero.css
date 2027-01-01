@@ -1,0 +1,483 @@
+/* The start page */
+
+/* ── Opening: the guard alone, before the page ── */
+
+#opening {
+  display: none;
+}
+[data-opening] #opening,
+#opening.leaving {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+#opening::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  transition: opacity 0.6s ease 0.12s;
+}
+#opening.leaving {
+  pointer-events: none;
+}
+#opening.leaving::before {
+  opacity: 0;
+}
+.opening-mark {
+  position: relative;
+}
+.opening-mark .guard-mark {
+  overflow: visible;
+  animation: wake 0.9s var(--ease) backwards;
+}
+.opening-mark .guard-eyes {
+  animation: look-around 1.9s 0.2s both;
+}
+.opening-mark .guard-eyes rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: open-eyes 1.9s 0.2s both;
+}
+/* A ring spreads out, as if it looked over the whole page once */
+.opening-scan {
+  position: absolute;
+  inset: -34px;
+  border: 2px solid var(--accent-solid);
+  border-radius: 50%;
+  animation: look-over 1.5s 0.45s ease-out both;
+}
+.leaving .opening-scan {
+  display: none;
+}
+/* The name rises letter by letter, and a line fills below it */
+.opening-name {
+  position: relative;
+  display: flex;
+  margin-top: 26px;
+  overflow: clip;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+  transition: opacity 0.25s;
+}
+.opening-name span {
+  animation: rise-up 0.9s cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--i) * 38ms + 420ms) backwards;
+}
+.opening-line {
+  position: relative;
+  width: 148px;
+  height: 2px;
+  margin-top: 22px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+  transition: opacity 0.25s;
+}
+.opening-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--accent-solid);
+  transform-origin: 0 50%;
+  animation: fill-up 1.9s 0.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.leaving :is(.opening-name, .opening-line) {
+  opacity: 0;
+}
+/* The first words of the page wait for their turn */
+[data-opening] .page-head :is(.word > span, div) {
+  animation-play-state: paused;
+}
+@keyframes fill-up {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes wake {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.72);
+  }
+}
+@keyframes open-eyes {
+  0%,
+  24% {
+    transform: scaleY(0.1);
+  }
+  34%,
+  82% {
+    transform: none;
+  }
+  88% {
+    transform: scaleY(0.1);
+  }
+  94%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes look-around {
+  0%,
+  36% {
+    transform: none;
+  }
+  46%,
+  56% {
+    transform: translateX(-2px);
+  }
+  66%,
+  76% {
+    transform: translateX(2px);
+  }
+  86%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes look-over {
+  from {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(4.2);
+  }
+}
+
+/* ── Introduction ── */
+
+main > .hero {
+  position: relative;
+  justify-items: center;
+  text-align: center;
+}
+/* A wall of guards, and every one of them looks at you */
+.watch {
+  position: absolute;
+  top: calc(var(--bar) * -1);
+  left: 50%;
+  z-index: -1;
+  width: 100vw;
+  height: calc(100svh + 40px);
+  translate: -50%;
+  mask-image:
+    radial-gradient(
+      var(--clear, 62vw 34%) at var(--clear-at, 50% 40%),
+      rgb(0 0 0 / 0.08) 55%,
+      #000
+    ),
+    linear-gradient(transparent 60px, #000 130px, #000 70%, transparent);
+  mask-composite: intersect;
+}
+.hero h1 {
+  max-width: 1080px;
+}
+h1 {
+  font-size: clamp(44px, min(11.6vw, 10svh), 84px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  word-spacing: 0.05em;
+}
+/* Each word rises from its own line, and the letters take up their space */
+.word {
+  display: inline-block;
+  overflow: clip;
+  margin: -0.12em -0.08em -0.2em -0.02em;
+  padding: 0.12em 0.08em 0.2em 0.02em;
+}
+.word > span {
+  display: inline-block;
+  transform-origin: 0 100%;
+  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: min(var(--i) * 45ms, 600ms);
+}
+/* The green half stays together wherever there is room for it */
+.own {
+  display: inline-block;
+  color: var(--accent-big);
+}
+.hero-text {
+  display: grid;
+  justify-items: center;
+  gap: clamp(18px, 3.4svh, 30px);
+  margin-top: clamp(16px, 3.2svh, 28px);
+  font-size: clamp(17px, 2.7svh, 21px);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.hero-text .actions {
+  justify-content: center;
+  width: 100%;
+}
+.hero-text p {
+  max-width: 560px;
+  text-wrap: balance;
+}
+.hero-text,
+.hero-picture,
+.top > * {
+  transition:
+    opacity 0.9s var(--ease) var(--wait, 0ms),
+    translate 1s var(--ease) var(--wait, 0ms);
+}
+.top > * {
+  --wait: 420ms;
+}
+.hero-text {
+  --wait: 560ms;
+}
+.hero-picture {
+  --wait: 680ms;
+}
+[data-opening] .word > span {
+  transform: translateY(112%) rotate(5deg);
+}
+[data-opening] :is(.hero-text, .hero-picture) {
+  opacity: 0;
+  translate: 0 48px;
+}
+[data-opening] .top > :not(.brand) {
+  opacity: 0;
+}
+.hero-picture {
+  position: relative;
+  /* As wide as it can be while all of it is on the screen */
+  width: min(100%, calc((var(--room) - 400px) * 1.668));
+  margin-top: clamp(28px, 5svh, 48px);
+  perspective: 1600px;
+}
+/* The picture leans in the same space as the frame that bends back */
+.hero-picture picture {
+  position: relative;
+  transform-style: preserve-3d;
+}
+[data-theme="dark"] .hero-picture .for-dark,
+[data-theme="light"] .hero-picture .for-light {
+  display: block;
+}
+.hero-picture img {
+  width: 100%;
+  border: 1px solid var(--line-2);
+  border-radius: clamp(14px, 2.2vw, 30px);
+  box-shadow: var(--lift);
+  transform: rotateY(calc(var(--lean, 0deg) + var(--turn-x, 0) * 9deg))
+    rotateX(calc(var(--turn-y, 0) * -7deg));
+}
+.works-in {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 46px;
+  padding: 22px 8px 0;
+  font: 550 clamp(17px, 1.9vw, 23px) / 1.3 var(--font);
+  letter-spacing: -0.03em;
+  color: var(--ink-3);
+}
+
+.why-more {
+  margin-top: clamp(22px, 4svh, 38px);
+  font-size: 19px;
+}
+
+/* ── What it is all about ── */
+
+.why-words {
+  font: 550 clamp(31px, min(5.2vw, 9.8svh), 82px) / 1.1 var(--font);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.why-words .own {
+  display: block;
+}
+/* ── Two ways ── */
+
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.ways .shot {
+  grid-template-rows: auto 1fr;
+}
+.ways h3 {
+  font-size: clamp(25px, min(2.9vw, 4.8svh), 38px);
+  line-height: 1.05;
+}
+.ways p {
+  font-size: 18px;
+}
+.ways .more {
+  margin-top: 16px;
+}
+.ways .shot img {
+  height: clamp(190px, calc(var(--room) - 318px), 400px);
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+/* ── Every stop is a lesson ── */
+
+.lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 48px 84px;
+  align-items: center;
+}
+.lesson h2 {
+  font-size: var(--big);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.lesson h2 + p {
+  margin-top: 24px;
+  font-size: 18px;
+  color: var(--ink-2);
+}
+.lesson .actions {
+  margin-top: 30px;
+}
+
+/* ── All pages, as the chapters of one story ── */
+
+.chapters a {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr) 30px;
+  gap: 6px 56px;
+  align-items: center;
+  padding: clamp(8px, 1.75svh, 22px) 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.chapters li:last-child a {
+  border-bottom: 1px solid var(--line);
+}
+.chapters b {
+  font: 550 clamp(25px, min(3.1vw, 4.6svh), 42px) / 1.1 var(--font);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  transition:
+    color 0.2s,
+    translate 0.45s var(--ease);
+}
+.chapters .icon {
+  color: var(--ink-3);
+  transition:
+    color 0.2s,
+    transform 0.45s var(--ease);
+}
+@media (hover: hover) {
+  .chapters a:hover b {
+    color: var(--accent);
+    translate: 12px;
+  }
+  .chapters a:hover .icon {
+    color: var(--accent);
+    transform: translate(4px, -4px);
+  }
+}
+
+@media (min-width: 900px) {
+  /* Words and picture stand beside each other, and all of it is seen at once */
+  main > .hero {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1fr);
+    column-gap: 56px;
+    justify-items: start;
+    text-align: left;
+  }
+  .hero h1 {
+    align-self: end;
+    /* The longest line fills its column exactly */
+    font-size: min(
+      calc((min(var(--wide), 100vw - 66px) - 56px) * 0.0592),
+      12.4svh
+    );
+  }
+  .hero-text {
+    justify-items: start;
+  }
+  .hero-text .actions {
+    justify-content: start;
+  }
+  .hero-text p {
+    max-width: 440px;
+  }
+  .hero-picture {
+    --lean: -11deg;
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+  }
+  .hero .works-in {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: space-between;
+    margin-top: clamp(22px, 7svh, 84px);
+    padding-inline: 0;
+  }
+  .watch {
+    --clear: 40vw 44%;
+    --clear-at: 30% 48%;
+  }
+}
+@media (max-width: 899px) {
+  /* A large statement has the screen for itself */
+  main > .why {
+    min-height: var(--room);
+  }
+}
+@media (max-width: 860px) {
+  .lesson {
+    gap: 40px;
+  }
+  .chapters a {
+    grid-template-columns: minmax(0, 1fr) 26px;
+  }
+  .chapters .icon {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+@media (max-width: 720px) {
+  .lesson {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-text {
+    font-size: 17px;
+  }
+  .hero-picture {
+    width: clamp(196px, calc((var(--room) - 412px) * 0.8425), 100%);
+    margin-top: clamp(16px, 3.4svh, 30px);
+  }
+  .hero .works-in {
+    display: none;
+  }
+  .ways .shot img {
+    height: 230px;
+  }
+  .chapters span {
+    display: none;
+  }
+  .chapters .icon {
+    grid-area: auto;
+  }
+  .works-in {
+    gap: 6px 24px;
+  }
+}
+/* Both buttons beside each other on a phone */
+@media (max-width: 480px) {
+  .hero-text .actions {
+    gap: 8px;
+  }
+  .hero-text .cta {
+    padding-inline: 17px;
+  }
+}

@@ -1,0 +1,397 @@
+/* Stories that stay on the screen while the page scrolls past them */
+
+/* Numbers of their own, so that the browser can move from one to the next */
+@property --at {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.deck {
+  --lean: -1;
+  /* How far the stack turns away between two chapters */
+  --swing: 1;
+  /* How much of the page is scrolled for each chapter */
+  --per-chapter: 74svh;
+  height: calc(var(--room) + var(--steps) * var(--per-chapter));
+  border-block: 1px solid var(--line);
+  background: var(--floor);
+  overflow: clip;
+}
+.deck:first-child {
+  border-top: 0;
+}
+/* The line between both screens takes its time */
+.deck:has(.line-between) {
+  --per-chapter: 170svh;
+}
+.deck-hold {
+  position: sticky;
+  top: var(--bar);
+  display: grid;
+  grid-template-columns: minmax(0, 0.58fr) minmax(0, 1fr);
+  gap: 24px 52px;
+  align-items: center;
+  width: min(var(--wide), 100% - 48px);
+  height: var(--room);
+  margin-inline: auto;
+}
+
+/* ── The words ── */
+
+.deck-name {
+  font-size: clamp(17px, 2.5svh, 20px);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.deck-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-block: clamp(16px, 3.6svh, 34px) clamp(18px, 4svh, 40px);
+}
+.deck-tabs button {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.deck-tabs i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  transition:
+    background 0.4s,
+    border-color 0.4s,
+    color 0.4s;
+}
+.deck-tabs [aria-selected="true"] {
+  color: var(--ink);
+}
+.deck-tabs [aria-selected="true"] i {
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+}
+@media (hover: hover) {
+  .deck-tabs button:hover {
+    color: var(--ink);
+  }
+}
+/* All chapters lie on the same spot, so that nothing below them moves */
+.deck-words {
+  display: grid;
+}
+.deck-words > * {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.22s,
+    visibility 0s 0.22s;
+}
+.deck-words > .on {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.22s 0.14s;
+}
+.deck-words h3 {
+  font-size: clamp(34px, min(4.05vw, 8.5svh), 74px);
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+.deck-words .own {
+  display: inline;
+}
+.deck-words p {
+  max-width: 400px;
+  margin-top: clamp(12px, 2.8svh, 26px);
+  font-size: clamp(17px, 2.5svh, 19px);
+  line-height: 1.5;
+  color: var(--ink-2);
+  transition: translate 1s var(--ease) 0.24s;
+}
+.deck-words > :not(.on) p {
+  translate: 0 18px;
+  transition: none;
+}
+.deck-way {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(16px, 4.2svh, 44px);
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.deck-way i {
+  width: 2px;
+  height: 34px;
+  border-radius: 2px;
+  background: linear-gradient(var(--accent-solid) 0 0) 0 0 / 100%
+    calc(var(--done, 0) * 100%) no-repeat var(--line-2);
+}
+
+/* ── The stack ── */
+
+.deck-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  perspective: 1500px;
+}
+.deck-lean {
+  position: relative;
+  /* As large as it can be while all of it is on the screen */
+  width: min(100%, calc((var(--room) - 150px) * 1.668));
+  transform-style: preserve-3d;
+  transform: rotateX(
+      calc(
+        (2 + var(--swing) * max(var(--lean), -1 * var(--lean)) * 7) * 1deg +
+          var(--turn-y, 0) * -5deg
+      )
+    )
+    rotateY(
+      calc(
+        (var(--swing) * var(--lean) * 13 - 3) * 1deg + var(--turn-x, 0) * 7deg
+      )
+    )
+    rotateZ(calc(var(--swing) * var(--lean) * 3.2deg));
+}
+.card {
+  --far: max(var(--off), -1 * var(--off));
+  transform-style: preserve-3d;
+  transition:
+    transform 1.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.9s;
+}
+.card + .card {
+  position: absolute;
+  inset: 0;
+}
+/* Waiting below the chosen one, or already put away above it */
+.card {
+  opacity: calc(1 - var(--far) * 0.62);
+  transform: translate3d(
+      calc(var(--off) * 2.5%),
+      calc(var(--off) * 11%),
+      calc(var(--far) * -110px)
+    )
+    rotate(calc(var(--off) * 4deg));
+}
+.view {
+  position: relative;
+  border: 1px solid var(--line-2);
+  border-radius: clamp(14px, 1.5vw, 22px);
+  background: var(--card);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: var(--lift);
+  transform: scale(calc(0.94 + var(--near, 0) * 0.075));
+}
+.view img {
+  width: 100%;
+  user-select: none;
+}
+
+/* ── The same screen twice, with a line between both ── */
+
+.view:has(input) {
+  --grip: 54px;
+  /* The line stands exactly where the handle of the slider is */
+  --line-at: calc(var(--grip) / 2 + var(--at) * (100% - var(--grip)));
+}
+.view .after {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--line-at));
+}
+.line-between {
+  position: absolute;
+  inset: 0 auto 0 var(--line-at);
+  display: grid;
+  place-items: center;
+  width: 0;
+}
+.line-between::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -1.5px;
+  width: 3px;
+  background: var(--accent-solid);
+}
+.line-between .guard-mark {
+  box-sizing: content-box;
+  position: relative;
+  padding: 11px;
+  border: 3px solid var(--accent-solid);
+  border-radius: 50%;
+  background: #050505;
+  transition: transform 0.3s var(--ease);
+}
+.side {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 7px 13px;
+  border-radius: 99px;
+  background: #050505;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.3;
+  /* Each name leaves before the line reaches it */
+  opacity: calc((var(--at) - 0.13) * 16);
+}
+.side + .side {
+  left: auto;
+  right: 16px;
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  opacity: calc((0.84 - var(--at)) * 16);
+}
+/* The real slider lies on top: mouse, finger and arrow keys all work */
+.view input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  outline: none;
+}
+.view input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+.view input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--grip);
+  height: 100%;
+}
+.view input::-moz-range-thumb {
+  width: var(--grip);
+  height: 100%;
+  border: 0;
+  background: none;
+}
+.view:has(input:focus-visible) .guard-mark {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.view:has(input:active) .guard-mark {
+  transform: scale(0.9);
+}
+
+/* ── Narrow screens: the words above, the stack below ── */
+
+@media (max-width: 899px) {
+  .deck {
+    --swing: 0.6;
+  }
+  .deck-hold {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    padding-block: clamp(14px, 2.6svh, 32px) clamp(10px, 2svh, 24px);
+  }
+  .deck-tabs {
+    grid-auto-columns: auto;
+    justify-content: start;
+    gap: 22px;
+    margin-block: clamp(10px, 2svh, 24px) clamp(12px, 2.2svh, 26px);
+  }
+  .deck-words p {
+    max-width: 520px;
+    margin-top: 8px;
+  }
+  .deck-way {
+    display: none;
+  }
+  .deck-lean {
+    width: min(92%, calc((var(--room) - 330px) * 1.668));
+  }
+}
+@media (max-width: 720px) {
+  .deck-hold {
+    width: calc(100% - 32px);
+  }
+  .deck-tabs {
+    grid-auto-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 6px;
+  }
+  .deck-tabs button {
+    justify-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+  }
+  .deck-tabs i {
+    width: 36px;
+    height: 36px;
+  }
+  .deck-words h3 {
+    font-size: clamp(25px, min(7.6vw, 4.5svh), 34px);
+  }
+  .deck-words p {
+    font-size: 16px;
+    line-height: 1.42;
+  }
+  .deck-lean {
+    width: min(90%, calc((var(--room) - 268px) * 0.8));
+  }
+  .view:has(input) {
+    --grip: 44px;
+  }
+  .line-between .guard-mark {
+    width: 24px;
+    height: 24px;
+    padding: 9px;
+  }
+  .side {
+    left: 10px;
+    bottom: 10px;
+    font-size: 12.5px;
+  }
+  .side + .side {
+    display: none;
+  }
+}
+
+/* ── Nothing stays on very low screens, or when the device asks for calm ── */
+
+@media (max-height: 460px), (prefers-reduced-motion: reduce) {
+  .deck {
+    --swing: 0;
+    height: auto;
+  }
+  .deck-hold {
+    position: static;
+    height: auto;
+    min-height: min(var(--room), 760px);
+    padding-block: 32px;
+  }
+  .deck-way {
+    display: none;
+  }
+}
+@media (max-height: 460px) {
+  .deck-lean {
+    width: min(100%, 520px);
+  }
+  .deck-stage {
+    padding-block: 40px;
+  }
+}

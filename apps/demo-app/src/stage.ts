@@ -5,8 +5,11 @@ import type {
   ScanOptions,
   ScanResult,
 } from "@scamshield/sdk-core";
+import { answerOf } from "./answer";
+import { bringIn, calm, countTo, glide, lookAt } from "./motion";
 import { SCENES, KINDS, kindOf, type Scene } from "./samples";
 import { arrowKeys, el, esc, icon, paint } from "./ui";
+import { startTabs } from "./common";
 
 type Mode = NonNullable<InitOptions["mode"]>;
 type Outcome = "blocked" | "warned" | "noted" | "sent";
@@ -18,7 +21,6 @@ const MODES: [Mode, string][] = [
 ];
 const QUICK_ADDS = ["credit_card", "phone", "address"];
 
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (ms: number) =>
   new Promise((done) => setTimeout(done, calm.matches ? 0 : ms));
 const count = (n: number) => `${n} private detail${n === 1 ? "" : "s"}`;
@@ -33,7 +35,10 @@ let received = 0;
 /** What happened to the last message; cleared as soon as something is typed. */
 let outcome: Outcome | null = null;
 
-const stage = el("try");
+/** Somebody has used the form, so the page no longer shows it by itself. */
+let touched = false;
+
+const stage = el("stage");
 const gate = el("gate");
 const fields = () => [
   ...el("formHost").querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
@@ -143,17 +148,20 @@ function foundRows(result: ScanResult): string {
   return rows.join("");
 }
 
+let shownRows = "";
 function showFound(result: ScanResult): void {
   const rows = foundRows(result);
-  el("foundTitle").textContent = rows
-    ? "What it found"
-    : "Nothing private so far";
-  el("found").innerHTML =
+  el("foundTitle").textContent = rows ? "" : "Add something private";
+  const html =
     rows ||
     `<li class="adds">${QUICK_ADDS.map((id) => {
       const kind = kindOf(id);
       return `<button type="button" data-add="${id}">${icon("plus", 14)}${esc(kind.name)}</button>`;
     }).join("")}</li>`;
+  // Written only when it changed, so the list keeps still while someone types
+  if (html === shownRows) return;
+  shownRows = html;
+  el("found").innerHTML = html;
 }
 
 // ── Code ────────────────────────────────────────────────────────────────────
@@ -193,28 +201,6 @@ function lightUp(): void {
     line.classList.toggle("ran", line.dataset.on === outcome);
 }
 
-function showResult(result: ScanResult): void {
-  const list = (items: string[]) =>
-    `[${items.map((i) => `"${i}"`).join(", ")}]`;
-  const previews = result.leakPreview.map(
-    (i) => `{ maskedValue: "${i.maskedValue}" }`,
-  );
-  el("resultView").innerHTML = paint(
-    [
-      "{",
-      `  shouldBlock: ${result.shouldBlock},`,
-      `  isSafe: ${result.isSafe},`,
-      `  risk: { score: ${result.risk.score}, level: "${result.risk.level}" },`,
-      `  detection: { categories: ${list(result.detection.categories)} },`,
-      `  aiRisk: { label: "${result.aiRisk.label}" },`,
-      ...(previews.length > 1
-        ? ["  leakPreview: [", ...previews.map((p) => `    ${p},`), "  ],"]
-        : [`  leakPreview: [${previews.join("")}],`]),
-      "}",
-    ].join("\n"),
-  );
-}
-
 // ── Putting it on the page ──────────────────────────────────────────────────
 
 function refresh(): void {
@@ -226,10 +212,10 @@ function refresh(): void {
     outcome === "blocked" ? "stopped" : outcome ? "passed" : "idle";
   el("verdict").textContent = title;
   el("verdictText").textContent = text;
-  el("score").textContent = String(score);
+  countTo(el("score"), score);
   el("dial").style.setProperty("--score", String(score));
   showFound(result);
-  showResult(result);
+  el("resultView").innerHTML = answerOf(result);
   lightUp();
 }
 
@@ -256,7 +242,7 @@ function arrived(text: string): void {
 
 function showCount(): void {
   const list = el("arrivals");
-  el("count").textContent = received ? `${received} received` : "";
+  el("count").textContent = received ? String(received) : "";
   if (!received)
     list.innerHTML = `<li class="nothing">${outcome === "blocked" ? "Nothing arrived" : "Nothing has arrived yet"}</li>`;
 }
@@ -312,10 +298,9 @@ function open(next: Scene): void {
   outcome = null;
   const scam = !!scene.alarm;
   el("formHead").innerHTML =
-    `${icon(scam ? "unlock" : "lock", 14)}<b class="${scam ? "serious" : ""}">${esc(scam ? scene.address : `your-site${scene.address}`)}</b>`;
+    `<h3>${esc(scene.title)}</h3><small class="${scam ? "serious" : ""}">${icon(scam ? "unlock" : "lock", 14)}${esc(scam ? scene.address : `your-site${scene.address}`)}</small>`;
   el("formHost").innerHTML = `
     <form id="${scene.id}" autocomplete="off" novalidate>
-      <h3>${esc(scene.title)}</h3>
       ${scene.alarm ? `<p class="alarm">${icon("alert", 16)}${esc(scene.alarm)}</p>` : ""}
       ${scene.fields
         .map(({ label, value, rows }, i) => {
@@ -329,6 +314,8 @@ function open(next: Scene): void {
         .join("")}
       <button class="btn">${esc(scene.button)}</button>
     </form>`;
+  bringIn(el("formHost").firstElementChild!.children);
+  el("madeUp").innerHTML = `${icon("tag", 14)}${esc(scene.madeUp)}`;
   for (const field of fields()) {
     paintField(field);
     field.addEventListener("input", () => {
@@ -345,7 +332,8 @@ function open(next: Scene): void {
     tab.tabIndex = chosen ? 0 : -1;
     if (chosen)
       el("scenes").scrollTo({
-        left: tab.offsetLeft - el("scenes").offsetLeft - 40,
+        left: tab.offsetLeft - 40,
+        behavior: "smooth",
       });
   }
   protect();
@@ -354,23 +342,21 @@ function open(next: Scene): void {
   showCount();
 }
 
-// ── The guard looks at what you do ──────────────────────────────────────────
-
-function lookAt(x: number, y: number): void {
-  const eyes = el("guard");
-  const box = eyes.getBoundingClientRect();
-  const dx = x - (box.left + box.width / 2);
-  const dy = y - (box.top + box.height / 2);
-  const far = Math.hypot(dx, dy) || 1;
-  const reach = Math.min(1, far / 160);
-  eyes.style.setProperty(
-    "--look-x",
-    `${((dx / far) * reach * 2).toFixed(2)}px`,
+/** Shows once what the page is about, unless the visitor is quicker. */
+function demonstrate(): void {
+  for (const type of ["pointerdown", "keydown", "input"])
+    stage.addEventListener(type, () => (touched = true), { once: true });
+  const watcher = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry!.isIntersecting) return;
+      watcher.disconnect();
+      setTimeout(() => {
+        if (!touched) el("formHost").querySelector("form")!.requestSubmit();
+      }, 900);
+    },
+    { threshold: 0.9 },
   );
-  eyes.style.setProperty(
-    "--look-y",
-    `${((dy / far) * reach * 1.7).toFixed(2)}px`,
-  );
+  watcher.observe(gate);
 }
 
 export function startStage(): void {
@@ -384,6 +370,8 @@ export function startStage(): void {
     if (next && next !== scene && !busy) open(next);
   });
   arrowKeys(el("scenes"));
+  startTabs(el("tabCode").parentElement!);
+  glide(el("scenes"));
 
   el("modes").innerHTML = MODES.map(
     ([id, title]) =>
@@ -405,6 +393,7 @@ export function startStage(): void {
     refresh();
   });
   arrowKeys(el("modes"));
+  glide(el("modes"));
 
   el("found").addEventListener("click", (e) => {
     const id = (e.target as HTMLElement).closest("button")?.dataset.add;
@@ -417,13 +406,14 @@ export function startStage(): void {
   });
 
   const moved = (e: PointerEvent) =>
-    requestAnimationFrame(() => lookAt(e.clientX, e.clientY));
+    requestAnimationFrame(() => lookAt(el("guard"), e.clientX, e.clientY));
   if (!calm.matches)
     stage.addEventListener("pointermove", moved, { passive: true });
   stage.addEventListener("focusin", (e) => {
     const box = (e.target as HTMLElement).getBoundingClientRect();
-    lookAt(box.left + box.width / 2, box.top + box.height / 2);
+    lookAt(el("guard"), box.left + box.width / 2, box.top + box.height / 2);
   });
 
   open(scene);
+  demonstrate();
 }

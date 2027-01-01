@@ -1,0 +1,173 @@
+/* Cards with a picture, and how to get the extension */
+
+/* ── A card with a real picture ── */
+
+.shot {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 22px;
+  padding: 28px 30px 0;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--card);
+  overflow: hidden;
+}
+.shot h3 {
+  font-size: clamp(21px, 1.9vw, 26px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.shot p {
+  max-width: 440px;
+  margin-top: 7px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.shot img {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  object-fit: cover;
+  object-position: 50% 0;
+  transition: transform 0.7s var(--ease);
+}
+@media (hover: hover) {
+  .shot:hover img {
+    transform: translateY(-8px);
+  }
+}
+
+/* ── Get the extension ── */
+
+.get {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 48px 64px;
+  align-items: center;
+}
+main > .get {
+  margin-block: clamp(14px, 2.6svh, 28px);
+  padding: clamp(36px, 7.4svh, 72px) 64px;
+  border-radius: 40px;
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  position: relative;
+  overflow: hidden;
+}
+@media (min-width: 900px) {
+  main > .get {
+    min-height: calc(var(--room) - 2 * clamp(14px, 2.6svh, 28px));
+    scroll-margin-top: clamp(14px, 2.6svh, 28px);
+  }
+}
+/* The guard looks over the edge of the card */
+.get > :not(.get-guard) {
+  position: relative;
+}
+.get-guard {
+  position: absolute;
+  left: 36%;
+  bottom: -190px;
+  rotate: -8deg;
+}
+.get-guard .guard-body {
+  fill: #06c868;
+}
+.get-guard .guard-eyes {
+  fill: var(--accent-solid);
+}
+.get p {
+  margin-top: 20px;
+  font-size: 18px;
+  color: color-mix(in srgb, var(--on-accent) 82%, transparent);
+}
+.get .actions {
+  margin-top: clamp(20px, 3.8svh, 34px);
+}
+.get .cta {
+  background: var(--on-accent);
+  color: #fff;
+}
+.get .cta:hover {
+  background: #00301a;
+}
+.get-steps {
+  counter-reset: get;
+  display: grid;
+  gap: clamp(16px, 2.9svh, 26px);
+}
+.get-steps li {
+  position: relative;
+  padding-left: 60px;
+}
+.get-steps li::before {
+  counter-increment: get;
+  content: counter(get);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--on-accent) 13%, transparent);
+  font: 550 17px var(--font);
+}
+.get-steps h3 {
+  font-size: 21px;
+  line-height: 1.3;
+}
+.get-steps p {
+  margin-top: 5px;
+  font-size: 16px;
+}
+.get code {
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--on-accent) 11%, transparent);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  .get {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .get-guard {
+    left: auto;
+    right: -120px;
+  }
+  main > .get {
+    padding-inline: 32px;
+    border-radius: 32px;
+  }
+}
+@media (max-width: 720px) {
+  .shot {
+    gap: 20px;
+    padding: 24px 22px 0;
+    border-radius: 24px;
+  }
+  main > .get {
+    padding: 32px 22px;
+    border-radius: 26px;
+  }
+  .get p {
+    margin-top: 12px;
+    font-size: 17px;
+  }
+  .get-steps {
+    gap: 16px;
+  }
+  .get-steps li {
+    padding-left: 52px;
+  }
+  .get-steps p {
+    margin-top: 2px;
+    font-size: 15px;
+  }
+}

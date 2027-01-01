@@ -1,0 +1,184 @@
+/* Why ScamShield was built */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+}
+.facts--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.facts li {
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(16px, 3svh, 26px);
+  border-top: 2px solid var(--line-2);
+}
+.facts strong {
+  font: 550 clamp(38px, min(4vw, 7.4svh), 60px) / 1 var(--font);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.facts span {
+  font-variant-numeric: tabular-nums;
+}
+.facts p {
+  margin: clamp(8px, 1.8svh, 18px) 0 14px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.facts a {
+  margin-top: auto;
+  font-size: 14px;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.facts a:hover {
+  color: var(--ink);
+}
+
+/* ── Every part answers a problem ── */
+
+.reasons .scenes {
+  margin-bottom: 18px;
+}
+
+.pairs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.pairs li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.pairs p {
+  padding-block: clamp(16px, 3.4svh, 32px);
+  font-size: clamp(18px, 1.75vw, 22px);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--ink-2);
+}
+/* The problem comes in red, meets the shield and leaves in green */
+.pair-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.pair-mark::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 22px auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--red-solid) 30%,
+    var(--accent-solid) 70%,
+    transparent
+  );
+  transform-origin: 0 50%;
+}
+.pair-mark .icon {
+  position: relative;
+  box-sizing: content-box;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line-2);
+  color: var(--accent);
+}
+.pairs a {
+  padding-block: clamp(12px, 2.6svh, 26px);
+}
+.pairs b {
+  display: block;
+  font: 550 clamp(21px, 2vw, 26px) / 1.25 var(--font);
+  letter-spacing: -0.035em;
+  transition: color 0.2s;
+}
+.pairs a span {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+@media (hover: hover) {
+  .pairs a:hover b {
+    color: var(--accent);
+  }
+}
+
+@media (max-width: 860px) {
+  .facts {
+    gap: 26px;
+  }
+  /* Problem above, answer below, and the line runs down between them */
+  .pairs li {
+    grid-template-columns: 52px minmax(0, 1fr);
+    column-gap: 18px;
+    padding-block: 22px;
+  }
+  .pair-mark {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .pair-mark::before {
+    inset: 0 auto 0 calc(50% - 1px);
+    width: 2px;
+    height: auto;
+    background: linear-gradient(
+      transparent,
+      var(--red-solid) 30%,
+      var(--accent-solid) 70%,
+      transparent
+    );
+  }
+  .pairs p {
+    padding-block: 0 10px;
+  }
+  .pairs a {
+    padding-block: 0;
+  }
+}
+@media (max-width: 720px) {
+  .facts,
+  .facts--2 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(12px, 2.4svh, 22px);
+  }
+  .facts p {
+    margin-block: 6px 6px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .facts li {
+    padding-top: 12px;
+  }
+  .facts strong {
+    font-size: clamp(32px, 5.4svh, 42px);
+  }
+  .pairs li {
+    padding-block: clamp(11px, 2svh, 20px);
+  }
+  .pairs p {
+    padding-bottom: 6px;
+    font-size: 17px;
+  }
+  .pairs a span {
+    margin-top: 2px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .reasons .scenes .icon {
+    display: none;
+  }
+  .reasons .scenes button {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}

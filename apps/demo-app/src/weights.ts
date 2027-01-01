@@ -1,5 +1,6 @@
 /** Pick what a message contains and see the real score of the SDK. */
 import { ScamShield } from "@scamshield/sdk-core";
+import { countTo } from "./motion";
 import { KINDS, kindOf } from "./samples";
 import { el, esc, icon } from "./ui";
 
@@ -24,7 +25,7 @@ function show(): void {
         ? "warn"
         : "ok";
   scale.style.setProperty("--score", String(score));
-  el("scaleMark").textContent = String(score);
+  countTo(el("scaleMark"), score);
 
   const parts = signals.map(({ signal, weight, categories = [], count }) => {
     const label =

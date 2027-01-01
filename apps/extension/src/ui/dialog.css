@@ -15,7 +15,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(6, 12, 9, 0.5);
+  background: rgba(0, 0, 0, 0.58);
   opacity: 0;
   transition: opacity 0.2s;
   font: 400 14px/1.5 var(--font);
@@ -23,7 +23,7 @@
   -webkit-font-smoothing: antialiased;
 }
 :host([data-theme="light"]) .backdrop {
-  background: rgba(13, 32, 23, 0.34);
+  background: rgba(12, 12, 16, 0.36);
 }
 
 .card {
@@ -50,19 +50,21 @@
 }
 
 .card[data-tone="stop"] {
+  --eyes: var(--card);
   --tone: var(--red);
   --tone-solid: var(--red-solid);
   --tone-soft: var(--red-soft);
 }
 .card[data-tone="warn"] {
+  --eyes: var(--card);
   --tone: var(--amber);
   --tone-solid: var(--amber-solid);
   --tone-soft: var(--amber-soft);
 }
 .card[data-tone="ok"] {
-  --tone: var(--green);
-  --tone-solid: var(--green-solid);
-  --tone-soft: var(--green-soft);
+  --tone: var(--accent);
+  --tone-solid: var(--accent-solid);
+  --tone-soft: var(--accent-soft);
 }
 
 [hidden] {
@@ -79,7 +81,7 @@ button {
 button:focus-visible,
 summary:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .icon {
@@ -106,11 +108,11 @@ textarea:focus-visible {
   transition: background 0.3s;
 }
 .guard-body {
-  fill: var(--tone-solid, var(--green-solid));
+  fill: var(--tone-solid, var(--accent-solid));
   transition: fill 0.3s;
 }
 .guard-eyes {
-  fill: var(--card);
+  fill: var(--eyes, var(--on-accent));
   transform-origin: 12px 11px;
   animation: blink 5s 1s infinite;
 }
@@ -167,10 +169,10 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 [data-tone="ok"] .gauge {
-  color: var(--green);
+  color: var(--accent);
 }
 [data-tone="ok"] .gauge .track {
-  stroke: var(--green-soft);
+  stroke: var(--accent-soft);
 }
 
 /* ── Tabs ── */
@@ -299,8 +301,8 @@ h2 {
   display: none;
 }
 [data-mode="clean"] .hit {
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--accent-soft);
+  color: var(--accent);
   animation: swap 0.4s calc(var(--i) * 70ms) var(--ease) backwards;
 }
 [data-mode="clean"] .hit .real {
@@ -400,15 +402,15 @@ textarea.message {
   color: var(--ink);
 }
 .stop--guard > span {
-  background: var(--green-soft);
+  background: var(--accent-soft);
   border-color: transparent;
   animation: catch 0.7s calc(0.75s + var(--n) * 0.1s) 3;
 }
 .stop--guard .guard-body {
-  fill: var(--green-solid);
+  fill: var(--accent-solid);
 }
 .stop--guard .guard-eyes {
-  fill: var(--card);
+  fill: var(--on-accent);
 }
 .stop--far > span {
   color: var(--ink-3);
@@ -485,8 +487,8 @@ textarea.message {
   background: var(--red-soft);
 }
 .tile[data-level="ok"] {
-  color: var(--green);
-  background: var(--green-soft);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .caught b {
   display: block;
@@ -505,7 +507,7 @@ textarea.message {
   min-width: 0;
 }
 .tick {
-  color: var(--green);
+  color: var(--accent);
 }
 
 /* ── Why: how the score adds up, and what to do ── */
@@ -709,12 +711,12 @@ details p {
 }
 .btn--main {
   grid-column: 1 / -1;
-  background: var(--green-solid);
-  color: var(--on-green);
+  background: var(--accent-solid);
+  color: var(--on-accent);
   font-weight: 620;
 }
 .btn--main:hover {
-  background: var(--green-solid-hover);
+  background: var(--accent-solid-hover);
 }
 .btn--quiet {
   background: none;
@@ -825,7 +827,7 @@ details p {
 }
 @keyframes catch {
   40% {
-    box-shadow: 0 0 0 9px var(--green-soft);
+    box-shadow: 0 0 0 9px var(--accent-soft);
     transform: scale(1.05);
   }
 }

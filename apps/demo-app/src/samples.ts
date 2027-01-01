@@ -17,6 +17,8 @@ export interface Scene {
   address: string;
   button: string;
   fields: Field[];
+  /** Says under the form that nothing in it is real. */
+  madeUp: string;
   /** Shown above the form, as on a page that tries to rush its visitors. */
   alarm?: string;
   page?: Pick<ScanOptions, "pageTitle" | "pageTextSnippet">;
@@ -30,6 +32,7 @@ export const SCENES: Scene[] = [
     title: "Contact us",
     address: "/contact",
     button: "Send message",
+    madeUp: "The name is made up.",
     fields: [
       { label: "Name", value: "Anna Brown" },
       {
@@ -46,12 +49,13 @@ export const SCENES: Scene[] = [
     title: "Change an order",
     address: "/orders",
     button: "Send message",
+    madeUp: "The name, number and address are made up.",
     fields: [
       { label: "Name", value: "Anna Brown" },
       {
         label: "Message",
         value:
-          "Please call me about order 2214. +27 82 555 0142 or anna.brown@shopwise.co.za.",
+          "Please call me about order 2214. +27 82 555 0142 or anna.brown@shopwise.test.",
         rows: 4,
       },
     ],
@@ -63,6 +67,7 @@ export const SCENES: Scene[] = [
     title: "Ask for a refund",
     address: "/refund",
     button: "Send message",
+    madeUp: "Made up. No bank knows this card.",
     fields: [
       { label: "Name", value: "Anna Brown" },
       {
@@ -80,6 +85,7 @@ export const SCENES: Scene[] = [
     title: "Report a problem",
     address: "/support",
     button: "Send report",
+    madeUp: "This key is made up. It opens no account.",
     fields: [
       { label: "Page", value: "Photo upload" },
       {
@@ -97,6 +103,7 @@ export const SCENES: Scene[] = [
     title: "Confirm your identity",
     address: "account-verify.xyz",
     button: "Unlock my account",
+    madeUp: "The page, card number and PIN are made up.",
     alarm: "Your account will be blocked in 24 hours",
     fields: [
       { label: "Card number", value: "4539 1488 0343 6467" },
@@ -156,7 +163,7 @@ export const KINDS: Kind[] = [
     harm: "Shows where the money is",
     serious: true,
     weight: 80,
-    sample: "BIC DEUTDEFF500",
+    sample: "BIC BAOBDEFFXXX",
   },
   {
     id: "hr_data",
@@ -173,7 +180,7 @@ export const KINDS: Kind[] = [
     name: "Home address",
     harm: "Shows where someone lives",
     weight: 55,
-    sample: "14 Long Street, 8001 Cape Town",
+    sample: "14 Baobab Street, 8001 Cape Town",
   },
   {
     id: "email",
@@ -181,7 +188,7 @@ export const KINDS: Kind[] = [
     name: "Email address",
     harm: "Scammers could write to it",
     weight: 50,
-    sample: "anna.brown@shopwise.co.za",
+    sample: "anna.brown@shopwise.test",
   },
   {
     id: "phone",
@@ -218,95 +225,3 @@ export const kindOf = (id: string): Kind =>
     weight: 60,
     sample: "",
   };
-
-export interface Call {
-  name: string;
-  text: string;
-  code: string;
-  options?: [name: string, text: string][];
-}
-
-export const CALLS: Call[] = [
-  {
-    name: "init",
-    text: "Starts the guard. Call it once, when the page opens.",
-    code: `ScamShield.init({
-  mode: "strict",
-  onDetection: (result) => count(result.risk.level),
-});`,
-    options: [
-      ["mode", "strict, warn-only or monitor"],
-      ["onDetection", "called each time something is found"],
-      ["customPatterns", "your own words and number formats"],
-      ["policies", "the rules of your company"],
-      ["enableReplay", "allow masked values in reports"],
-    ],
-  },
-  {
-    name: "protectForm",
-    text: "Checks a form before it is sent, ahead of every other listener.",
-    code: `const stop = ScamShield.protectForm("#refund", {
-  onBlocked: (result) => show(result.leakPreview),
-  onWarning: (result) => hint(result.detection.categories),
-});
-
-stop(); // ends the protection`,
-    options: [
-      ["context", "a name for the form"],
-      ["onBlocked", "the form was not sent"],
-      ["onWarning", "the form was sent, with private details"],
-      ["pageContext", "title and text of the page, to spot scams"],
-    ],
-  },
-  {
-    name: "autoProtect",
-    text: "Protects every form that is on the page.",
-    code: `ScamShield.autoProtect({
-  onBlocked: (result) => show(result.leakPreview),
-});`,
-  },
-  {
-    name: "scan",
-    text: "Checks any text at once, without using the network.",
-    code: `const shield = ScamShield.getInstance();
-const result = shield.scan(message);
-
-if (result.shouldBlock) show(result.leakPreview);`,
-    options: [
-      ["isSafe", "nothing private was found"],
-      ["shouldBlock", "the text should not be sent"],
-      ["risk", "score from 0 to 100, level and reasons"],
-      ["leakPreview", "what was found, already masked"],
-      ["aiRisk", "what kind of page this looks like"],
-    ],
-  },
-  {
-    name: "scanAsync",
-    text: "The same check, and it also asks your own model whether an address is a scam.",
-    code: `const shield = new ScamShield({
-  mlServiceUrl: "https://models.your-company.com",
-});
-
-const result = await shield.scanAsync(message, {
-  context: link.href,
-});`,
-  },
-  {
-    name: "protectFetch",
-    text: "Checks a request before it leaves. Returns null when it was stopped.",
-    code: `const response = await shield.protectFetch("/api/notes", {
-  method: "POST",
-  body: JSON.stringify(note),
-});
-
-if (!response) show("This note was not sent.");`,
-  },
-  {
-    name: "fetchConfig",
-    text: "Loads the rules of your company first, then starts the guard.",
-    code: `await ScamShield.fetchConfig({
-  apiBaseUrl: "https://shield.your-company.com",
-  authToken: token,
-});`,
-  },
-];

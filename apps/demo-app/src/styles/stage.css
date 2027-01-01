@@ -1,0 +1,756 @@
+/* The live form: what is typed, what the guard makes of it, and what arrives */
+
+/* The way of a message: 0 at the form, 0.5 at the guard, 1 at the server */
+@property --way {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--card);
+  overflow: hidden;
+}
+.stage-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+.scenes,
+.modes {
+  position: relative;
+}
+:is(.scenes, .modes) button {
+  position: relative;
+  z-index: 1;
+}
+.scenes {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.scenes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 9px 15px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: color 0.2s;
+}
+.scenes button[aria-selected="true"],
+.modes button[aria-checked="true"] {
+  color: var(--ink);
+}
+.modes {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--raise);
+}
+.modes button {
+  padding: 6px 13px;
+  border-radius: 10px;
+  font: 500 13px/1.5 var(--mono);
+  color: var(--ink-2);
+  transition: color 0.2s;
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px minmax(0, 1.06fr);
+  padding: 6px 14px 14px;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(330px, calc(var(--room) - 300px), 440px);
+  border-radius: 22px;
+  background: var(--raise);
+  overflow: hidden;
+}
+.pane-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.pane-head h3 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pane-head small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  font: 460 12.5px var(--mono);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.pane-head .serious {
+  color: var(--red);
+}
+
+.stage form {
+  display: grid;
+  gap: clamp(9px, 1.7svh, 14px);
+  padding: clamp(12px, 2.3svh, 20px) 22px;
+}
+.alarm {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 540;
+}
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+/* Says under each form that nothing in it is real */
+.made-up {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 0 22px 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.ink {
+  position: relative;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.ink:focus-within {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 3px var(--tone-soft);
+}
+/* The marks lie behind the field and follow its text exactly */
+.ink > * {
+  display: block;
+  width: 100%;
+  padding: 11px 15px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: 400 16px/1.6 var(--font);
+  letter-spacing: 0;
+  color: var(--ink);
+  resize: none;
+}
+.ink textarea {
+  height: clamp(60px, calc(var(--room) - 556px), 126px);
+  scrollbar-width: none;
+}
+.marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent !important;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  pointer-events: none;
+}
+.ink:has(input) .marks {
+  white-space: pre;
+}
+mark {
+  border-radius: 6px;
+  background: var(--amber-soft);
+  box-shadow: 0 0 0 2px var(--amber-soft);
+  color: inherit;
+  animation: appear 0.35s var(--ease);
+}
+mark.serious {
+  background: var(--red-soft);
+  box-shadow: 0 0 0 2px var(--red-soft);
+}
+.btn {
+  justify-self: start;
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 560;
+  transition:
+    transform 0.2s var(--ease),
+    opacity 0.2s;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .btn:hover {
+    opacity: 0.88;
+  }
+}
+
+/* ── The guard between form and server ── */
+
+.gate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding-block: 10px;
+  text-align: center;
+}
+.rail {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.wire {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2px;
+  margin-top: -1px;
+  background:
+    linear-gradient(var(--tone-solid), var(--tone-solid)) left / 50% 100%
+      no-repeat,
+    linear-gradient(var(--tone-solid), var(--tone-solid)) right / 50% 100%
+      no-repeat;
+  transition: opacity 0.3s;
+}
+[data-tone="stop"] .wire {
+  background:
+    linear-gradient(var(--tone-solid), var(--tone-solid)) left / 50% 100%
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--line-2) 0 6px, transparent 6px 12px)
+      right / 50% 100% no-repeat;
+}
+.packet {
+  position: absolute;
+  left: calc(var(--way) * 100%);
+  top: 50%;
+  width: 30px;
+  height: 20px;
+  margin: -10px 0 0 -15px;
+  border-radius: 7px;
+  background: var(--tone-solid);
+  box-shadow: 0 0 0 5px var(--card);
+  opacity: 0;
+}
+.packet::after {
+  content: "";
+  position: absolute;
+  inset: 6px 7px auto;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--card);
+}
+[data-state="going"] .packet {
+  animation: first-half 0.52s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+}
+[data-state="passing"] .packet {
+  animation: second-half 0.48s cubic-bezier(0.1, 0.5, 0.4, 1) forwards;
+}
+.dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  background: var(--tone-soft);
+  transition: background 0.35s;
+}
+.dial > svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.dial circle {
+  fill: none;
+  stroke-width: 5;
+}
+.dial-track {
+  stroke: var(--raise-2);
+}
+.dial-value {
+  stroke: var(--tone-solid);
+  stroke-linecap: round;
+  stroke-dasharray: var(--score) 100;
+  opacity: min(1, var(--score));
+  transition:
+    stroke-dasharray 0.6s var(--ease),
+    stroke 0.35s;
+}
+.dial-guard {
+  position: relative;
+  transition: transform 0.4s var(--ease);
+}
+.dial-guard .guard-body {
+  fill: var(--tone-solid);
+  transition: fill 0.35s;
+}
+.dial-guard .guard-eyes rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 6s 2s infinite;
+}
+.dial-score {
+  position: absolute;
+  bottom: -11px;
+  min-width: 42px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--tone-solid);
+  color: var(--card);
+  font-size: 15px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 4px var(--card);
+  transition: background 0.35s;
+}
+[data-state="stopped"] .dial {
+  animation: refuse 0.5s var(--ease);
+}
+[data-state="stopped"] .dial::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--tone-solid);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ripple 0.9s ease-out both;
+}
+[data-state="passed"] .dial-guard {
+  animation: nod 0.5s var(--ease);
+}
+.verdict strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+.verdict span {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+/* ── What arrives ── */
+
+.arrivals {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  padding: 14px;
+}
+.arrivals li:not(.nothing) {
+  padding: 13px 16px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 15px;
+  animation: arrive 0.5s var(--ease);
+}
+.arrivals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.arrivals b {
+  font-weight: 580;
+}
+.arrivals time {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.arrivals p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 3px;
+  padding-left: 2px;
+  margin-left: -2px;
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.arrivals mark {
+  animation: none;
+}
+.arrivals mark.serious {
+  color: var(--red);
+}
+.arrivals mark:not(.serious) {
+  color: var(--amber);
+}
+.nothing {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  border: 1.5px dashed var(--line-2);
+  border-radius: 14px;
+  color: var(--ink-3);
+  font-size: 15px;
+}
+
+/* ── Below the verdict: what was found ── */
+
+.found {
+  padding-inline: 20px;
+  text-align: left;
+}
+.found h3 {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 540;
+  letter-spacing: 0;
+  text-align: center;
+  color: var(--ink-3);
+}
+.found h3:empty {
+  display: none;
+}
+.found li:not(.adds) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  animation: appear 0.35s var(--ease);
+}
+.found li + li {
+  border-top: 1px solid var(--line);
+}
+.found .tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.found b {
+  display: block;
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.35;
+}
+.found .mono {
+  font: 500 14px/1.4 var(--mono);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.found small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.adds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 8px 11px;
+  border-radius: 99px;
+  background: var(--raise);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+/* ── Behind the form: the server and the code ── */
+
+.code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 52px;
+  padding: 0 10px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.code-head .tabs {
+  background: none;
+  white-space: nowrap;
+}
+.code-head small {
+  margin-left: 7px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+}
+.code-head small:empty {
+  display: none;
+}
+/* There is only something to copy where there is code */
+.code:not(:has(pre:not([hidden]))) .copy {
+  visibility: hidden;
+}
+#serverView {
+  display: flex;
+  flex: 1;
+}
+.code pre {
+  flex: 1;
+  padding: 16px 0 18px;
+  font-size: 13px;
+}
+#resultView {
+  padding-inline: 20px;
+}
+.line {
+  display: inline-block;
+  min-width: 100%;
+  padding-inline: 20px;
+  border-radius: 0;
+  transition: background 0.3s;
+}
+.line.ran {
+  background: var(--tone-soft);
+  box-shadow: inset 3px 0 0 var(--tone-solid);
+}
+
+/* ── Movement ── */
+
+@keyframes first-half {
+  0% {
+    --way: 0;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    --way: 0.42;
+    opacity: 1;
+  }
+}
+@keyframes second-half {
+  0% {
+    --way: 0.58;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    --way: 1;
+    opacity: 0;
+  }
+}
+@keyframes refuse {
+  20% {
+    transform: translateX(-7px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+@keyframes nod {
+  40% {
+    transform: translateY(5px);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-24px) scale(0.97);
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* ── Smaller screens ── */
+
+@media (max-width: 1040px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr) 236px minmax(0, 1fr);
+  }
+  .found {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .stage-bar {
+    flex-wrap: wrap;
+  }
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pane {
+    min-height: 0;
+  }
+  .arrivals {
+    min-height: 128px;
+  }
+  /* The message now travels down */
+  .gate {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 4px 16px;
+    align-content: center;
+    min-height: 160px;
+    padding: 18px 0 18px 14px;
+    text-align: left;
+  }
+  .rail {
+    grid-row: 1 / 3;
+    margin-block: -18px;
+  }
+  .verdict {
+    align-self: end;
+  }
+  .found {
+    align-self: start;
+    padding-inline: 0 8px;
+  }
+  .found h3 {
+    text-align: left;
+  }
+  .adds {
+    justify-content: flex-start;
+  }
+  .wire {
+    inset: 0 auto 0 50%;
+    width: 2px;
+    height: auto;
+    margin: 0 0 0 -1px;
+    background:
+      linear-gradient(var(--tone-solid), var(--tone-solid)) top / 100% 50%
+        no-repeat,
+      linear-gradient(var(--tone-solid), var(--tone-solid)) bottom / 100% 50%
+        no-repeat;
+  }
+  [data-tone="stop"] .wire {
+    background:
+      linear-gradient(var(--tone-solid), var(--tone-solid)) top / 100% 50%
+        no-repeat,
+      repeating-linear-gradient(var(--line-2) 0 6px, transparent 6px 12px)
+        bottom / 100% 50% no-repeat;
+  }
+  .packet {
+    left: 50%;
+    top: calc(var(--way) * 100%);
+  }
+  .dial {
+    width: 108px;
+    height: 108px;
+  }
+  .dial .guard-mark {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 720px) {
+  /* The form and the answer of the guard share the first screen; the rest follows below */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    border-radius: 24px;
+  }
+  .stage-bar {
+    display: contents;
+  }
+  .stage .scenes {
+    margin: 10px 0 8px 10px;
+  }
+  .stage .modes {
+    order: 1;
+    width: auto;
+    margin: 0 10px 10px;
+  }
+  .ink textarea {
+    height: clamp(62px, 11svh, 104px);
+  }
+  .gate {
+    grid-template-columns: 84px minmax(0, 1fr);
+    min-height: 124px;
+    padding-block: 12px;
+  }
+  .rail {
+    margin-block: -12px;
+  }
+  .dial {
+    width: 84px;
+    height: 84px;
+  }
+  .dial .guard-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .modes button {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .flow {
+    padding: 0 10px 10px;
+  }
+  .stage form {
+    padding: 12px 16px;
+  }
+  .made-up {
+    padding: 0 16px 12px;
+  }
+  .pane-head {
+    padding-inline: 16px;
+  }
+  .code pre {
+    font-size: 12.5px;
+  }
+  .found li:not(.adds) {
+    gap: 9px;
+  }
+  .found .mono {
+    font-size: 12.5px;
+  }
+}

@@ -1,5 +1,29 @@
-/** Small helpers for the page. Icons, guard and colours are shared with the extension. */
-export { icon, guard, type IconName } from "../../extension/src/ui/icons";
+/** Small helpers for the website. Icons, guard and colours are shared with the extension. */
+import {
+  icon as sharedIcon,
+  type IconName as SharedIcon,
+} from "../../extension/src/ui/icons";
+
+export { guard } from "../../extension/src/ui/icons";
+
+/** Icons that only the website needs, in the same style. */
+const OWN = {
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  menu: '<path d="M4 8h16M4 16h16"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/>',
+  pause: '<path d="M8.5 6v12M15.5 6v12" stroke-width="3"/>',
+  download: '<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/>',
+} as const;
+
+export type IconName = SharedIcon | keyof typeof OWN;
+
+export const icon = (name: IconName, size = 16): string =>
+  name in OWN
+    ? sharedIcon("check", size).replace(
+        /(<svg[^>]*>).*(<\/svg>)/,
+        `$1${OWN[name as keyof typeof OWN]}$2`,
+      )
+    : sharedIcon(name as SharedIcon, size);
 
 export const el = <T extends HTMLElement = HTMLElement>(id: string): T =>
   document.getElementById(id) as T;

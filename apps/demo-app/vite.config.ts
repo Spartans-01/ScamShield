@@ -1,10 +1,12 @@
 import { defineConfig } from "vite";
+import { website } from "./site/plugin";
 
 export default defineConfig({
-  root: ".",
-  base: "./",
+  appType: "mpa",
+  plugins: [website()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    target: "es2022",
   },
 });

@@ -1,0 +1,159 @@
+/* Nine loose parts that become one shield */
+
+.join {
+  --joined: 0;
+  height: calc(var(--room) + 150svh);
+  overflow: clip;
+}
+.join-hold {
+  position: sticky;
+  top: var(--bar);
+  display: grid;
+  /* The same two columns as the stories before it, so that the edges meet */
+  grid-template-columns: minmax(0, 0.58fr) minmax(0, 1fr);
+  gap: 32px 52px;
+  align-items: center;
+  width: min(var(--wide), 100% - 48px);
+  height: var(--room);
+  margin-inline: auto;
+}
+.join .why-words {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(31px, min(4.5vw, 9svh), 78px);
+  line-height: 1.07;
+}
+.shield {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3.1 1.6 17.8 20.9' preserveAspectRatio='none'%3E%3Cpath d='M11.1 1.8a2.6 2.6 0 0 1 1.8 0l6.3 2.3a2.5 2.5 0 0 1 1.65 2.35v5.35c0 5-3.35 8.5-7.9 10.3a2.5 2.5 0 0 1-1.9 0c-4.55-1.8-7.9-5.3-7.9-10.3V6.45A2.5 2.5 0 0 1 4.8 4.1Z'/%3E%3C/svg%3E");
+  position: relative;
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  /* First on a wide screen, and below the words on a narrow one */
+  order: -1;
+  justify-self: start;
+  width: min(100%, calc((var(--room) - 190px) * 0.852));
+  aspect-ratio: 17.8 / 20.9;
+}
+.part {
+  /* One part after the other sets off, and each one arrives gently */
+  --on-its-way: clamp(0, (var(--joined) - 0.06 - var(--i) * 0.04) / 0.42, 1);
+  --in: calc(
+    var(--on-its-way) * var(--on-its-way) * (3 - 2 * var(--on-its-way))
+  );
+  --loose: calc(1 - var(--in));
+  /* On its last steps it takes the colour of the shield */
+  --green: clamp(0, (var(--in) - 0.74) * 5, 1);
+  --corner: calc(20px * (1 - var(--green)));
+  position: relative;
+  transform: translate(
+      calc(var(--x) * var(--spread-x, 1) * var(--loose)),
+      calc(var(--y) * var(--spread-y, 1) * var(--loose))
+    )
+    rotate(calc(var(--turn) * var(--loose)));
+  animation: float 5s calc(var(--i) * -1.3s) ease-in-out infinite alternate;
+}
+.part-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--corner);
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 540;
+  line-height: 1.2;
+  text-align: center;
+  opacity: calc(1 - var(--green));
+  transition: opacity 0.25s;
+}
+.part-face .icon {
+  color: var(--accent);
+}
+/* Its place in the shield. The edges lie over each other, so that no seam is left. */
+.part-slice {
+  position: absolute;
+  inset: -0.6px;
+  background: var(--accent-solid);
+  mask: var(--shape) calc(var(--column) * 50%) calc(var(--row) * 50%) / 300%
+    300%;
+  border-radius: var(--corner);
+  opacity: var(--green);
+}
+.shield-eyes {
+  position: absolute;
+  inset: 33.5% 27% 44% 27%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  transform: translate(
+    calc(var(--look-x, 0px) * 3.4),
+    calc(var(--look-y, 0px) * 3.4)
+  );
+  transition: transform 0.2s ease-out;
+}
+.shield-eyes i {
+  width: 28%;
+  border-radius: 99px;
+  background: var(--eyes, var(--on-accent));
+  transform: scaleY(clamp(0, (var(--joined) - 0.81) * 14, 1));
+}
+/* Every part keeps its name, for those who look closer */
+@media (hover: hover) {
+  .part:hover {
+    z-index: 1;
+  }
+  .part:hover .part-face {
+    opacity: 1;
+  }
+}
+@keyframes float {
+  to {
+    translate: 0 calc(var(--loose) * -18px);
+  }
+}
+
+@media (max-width: 899px) {
+  .join-hold {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: clamp(28px, 6svh, 64px);
+  }
+  .shield {
+    --spread-x: 0.55;
+    --spread-y: 0.42;
+    order: 0;
+    justify-self: center;
+    width: min(62vw, 34svh);
+  }
+  .part-face {
+    gap: 4px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 720px) {
+  .join-hold {
+    width: calc(100% - 32px);
+  }
+  .part-face .icon {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-height: 460px), (prefers-reduced-motion: reduce) {
+  .join {
+    height: auto;
+  }
+  .join-hold {
+    position: static;
+    height: auto;
+    min-height: min(var(--room), 760px);
+    padding-block: 32px;
+  }
+  .part {
+    animation: none;
+  }
+}

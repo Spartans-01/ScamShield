@@ -1,0 +1,469 @@
+/* Attack Replay: an attack, played to its end */
+
+.crowd {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.crowd use {
+  fill: var(--line-2);
+  transition: fill 0.45s;
+}
+.crowd .hit {
+  fill: var(--red-solid);
+}
+.crowd .safe {
+  fill: var(--accent-solid);
+}
+.lesson-field {
+  cursor: pointer;
+}
+.lesson-field p {
+  margin-top: 26px;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+@media (hover: hover) {
+  .lesson-field use:hover {
+    fill: var(--red-solid);
+    transition-duration: 0.1s;
+  }
+}
+
+/* ── The player ── */
+
+.player {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--card);
+}
+.player-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.player .modes button {
+  font: 500 15px/1.5 var(--font);
+}
+.player-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 64px;
+  min-height: clamp(262px, calc(var(--room) - 400px), 470px);
+  padding: clamp(14px, 3.5svh, 46px) 48px clamp(12px, 2.9svh, 38px);
+}
+.reach {
+  align-self: center;
+}
+.reach .crowd {
+  width: min(100%, calc((var(--room) - 512px) * 1.8 + 120px));
+}
+.reach p {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: clamp(14px, 3svh, 30px);
+  color: var(--ink-2);
+}
+.reach output {
+  min-width: 1.1em;
+  font: 550 44px/1 var(--font);
+  letter-spacing: -0.05em;
+  color: var(--tone);
+  transition: color 0.4s;
+}
+.moment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.moment time {
+  padding: 4px 13px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 15px;
+  font-weight: 560;
+}
+.moment h2 {
+  margin-top: clamp(12px, 2.2svh, 20px);
+  font-size: clamp(28px, min(3.6vw, 6.4svh), 50px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+.moment > p {
+  margin-top: clamp(8px, 1.8svh, 16px);
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.moment .cta {
+  margin-top: 26px;
+}
+.moment-lesson {
+  width: 100%;
+  margin-top: clamp(14px, 2.8svh, 26px);
+  padding-top: clamp(12px, 2.4svh, 22px);
+  border-top: 1px solid var(--line);
+}
+.moment-lesson h3 {
+  font-size: 19px;
+}
+.moment-lesson ul {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+.moment-lesson li {
+  display: flex;
+  gap: 11px;
+  line-height: 1.45;
+}
+.moment-lesson .icon {
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+/* ── The time line, with the guard in its way ── */
+
+.player-track {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  padding: clamp(10px, 2svh, 24px) 48px clamp(10px, 2.2svh, 28px) 36px;
+  border-top: 1px solid var(--line);
+}
+#play {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+}
+.stops {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.stops::before,
+.stops::after {
+  content: "";
+  position: absolute;
+  top: 23px;
+  left: calc(100% / 12);
+  width: calc(100% / 6 * 5);
+  height: 2px;
+  background: var(--line-2);
+}
+.stops::after {
+  background: var(--tone-solid);
+  transform: scaleX(var(--at, 0));
+  transform-origin: 0 50%;
+  transition:
+    transform 0.9s var(--ease),
+    background 0.4s;
+}
+.stops li {
+  position: relative;
+  z-index: 1;
+}
+.stops button {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  font-size: 14px;
+  color: var(--ink-3);
+  transition: color 0.3s;
+}
+.stops i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+.stops i::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--ink-3);
+  box-sizing: content-box;
+  transition:
+    background 0.4s,
+    scale 0.4s var(--ease);
+}
+.stops .past i::before {
+  background: var(--tone-solid);
+}
+.stops [aria-current] {
+  color: var(--ink);
+}
+.stops [aria-current] i::before {
+  scale: 1.3;
+}
+/* The guard stands at its place from the start */
+.stops i:has(.guard-mark)::before {
+  width: 40px;
+  height: 40px;
+  border-width: 2px;
+  background: var(--accent-soft);
+  scale: 1;
+}
+.stops .guard-mark {
+  position: relative;
+  grid-area: 1 / 1;
+}
+.stops .never {
+  opacity: 0.35;
+}
+.stops .never button {
+  cursor: default;
+}
+.player-note {
+  margin-top: clamp(9px, 1.7svh, 16px);
+  padding-inline: 14px;
+  font-size: 14.5px;
+  color: var(--ink-3);
+}
+
+/* ── How the extension teaches ── */
+
+.teach {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: 48px 84px;
+  align-items: center;
+}
+.teach-picture {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--card);
+  padding: clamp(24px, 4.6svh, 44px) 44px 0;
+}
+.teach-picture img {
+  width: 100%;
+  max-height: min(560px, calc(var(--room) - 130px));
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  object-fit: cover;
+  object-position: 0 0;
+}
+.teach h2,
+.habits h2 {
+  font-size: var(--big);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.teach ol {
+  display: grid;
+  gap: clamp(16px, 2.9svh, 26px);
+  margin-top: clamp(22px, 4.2svh, 40px);
+}
+.teach li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 20px;
+}
+.teach .tile {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.teach h3 {
+  font-size: 21px;
+  line-height: 1.25;
+}
+.teach li p {
+  margin-top: 5px;
+  color: var(--ink-2);
+}
+
+/* ── Three habits ── */
+
+.habits ol {
+  counter-reset: habit;
+}
+.habits li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: 20px 84px;
+  align-items: center;
+  padding-block: clamp(14px, 3.4svh, 38px);
+  border-top: 1px solid var(--line);
+}
+.habits li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.habits h3 {
+  font-size: clamp(23px, min(2.5vw, 4.4svh), 34px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+.habits li p {
+  max-width: 440px;
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.habit-show {
+  padding: clamp(14px, 2.8svh, 26px) 28px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.habit-show.address {
+  font: 460 clamp(14px, 1.5vw, 19px) / 1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.habit-show mark {
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: var(--red);
+}
+.habit-show mark.good {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.habit-show small {
+  display: block;
+  margin-top: 12px;
+  font: 400 15px/1.5 var(--font);
+}
+.habit-show s {
+  text-decoration-color: var(--red-solid);
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 1040px) {
+  .player-bar {
+    flex-wrap: wrap;
+  }
+  .player-body {
+    gap: 40px;
+    padding: 34px 30px 30px;
+  }
+  .stops span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 860px) {
+  .player-body,
+  .teach,
+  .habits li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .player-body {
+    min-height: 0;
+    gap: 20px;
+    padding: 20px 20px 18px;
+  }
+  /* High enough for the longest text, so that the page below stays still */
+  .moment {
+    justify-content: start;
+    min-height: clamp(214px, 30svh, 290px);
+  }
+  .reach {
+    width: 100%;
+    align-self: start;
+  }
+  .reach .crowd {
+    width: min(100%, 20svh * 1.8);
+  }
+  .reach p {
+    margin-top: 18px;
+  }
+  .reach output {
+    font-size: 34px;
+  }
+  .player-track {
+    gap: 8px;
+    padding: 16px 16px 18px;
+  }
+  .stops span {
+    display: none;
+  }
+  .teach {
+    gap: 30px;
+  }
+  .teach-picture {
+    padding: 22px 22px 0;
+  }
+  .teach-picture img {
+    max-height: 27svh;
+  }
+  .habit-show {
+    padding: 20px 22px;
+  }
+}
+@media (max-width: 720px) {
+  .player-track span {
+    display: none;
+  }
+  .player {
+    border-radius: 24px;
+  }
+  .player-bar {
+    gap: 8px;
+    padding: 10px;
+  }
+  .player .modes {
+    width: 100%;
+  }
+  .player .modes button {
+    white-space: nowrap;
+  }
+  .player-body {
+    gap: 14px;
+    padding: 16px 18px 12px;
+  }
+  .reach p {
+    margin-top: 12px;
+  }
+  .player-track {
+    padding-block: 10px;
+  }
+  .player-note {
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .teach li {
+    gap: 14px;
+  }
+  .teach h3 {
+    font-size: 19px;
+  }
+  .teach li p {
+    margin-top: 2px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .moment > p,
+  .moment-lesson li {
+    font-size: 16px;
+  }
+  .habits li {
+    align-content: start;
+    padding: 24px 22px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--card);
+  }
+  .habit-show {
+    padding: 18px;
+    border: 0;
+    background: var(--raise);
+  }
+}

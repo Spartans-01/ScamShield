@@ -1,0 +1,285 @@
+/* The SDK */
+
+/* ── Inside a company system: who sends what, and what the guard makes of it ── */
+
+.inside {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--card);
+}
+.inside li {
+  --tone: var(--red);
+  --tone-solid: var(--red-solid);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px minmax(0, 0.82fr);
+  align-items: center;
+  min-height: clamp(72px, 11.6svh, 116px);
+  padding-inline: 36px;
+}
+.inside li + li {
+  border-top: 1px solid var(--line);
+}
+.inside li.fine {
+  --tone: var(--accent);
+  --tone-solid: var(--accent-solid);
+}
+.inside-who {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.inside-who .tile {
+  background: var(--raise-2);
+  color: var(--ink);
+}
+.inside b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.inside small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.inside-end b {
+  color: var(--tone);
+}
+.inside code {
+  color: var(--ink);
+}
+/* The line that every message takes, with the guard in its middle */
+.inside-way {
+  position: relative;
+  height: 2px;
+  margin-inline: 8px 30px;
+  background: linear-gradient(
+    90deg,
+    var(--line-2) 50%,
+    color-mix(in srgb, var(--tone-solid) 22%, transparent) 50%
+  );
+}
+.inside .fine .inside-way {
+  background: linear-gradient(
+    90deg,
+    var(--line-2) 50%,
+    var(--accent-solid) 50%
+  );
+}
+.inside-way::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tone-solid);
+  animation: go-out 3.6s calc(var(--i) * 0.55s) ease-in-out infinite both;
+}
+.fine .inside-way::after {
+  animation-name: go-through;
+}
+.inside-gate {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--card);
+  translate: -50% -50%;
+}
+@keyframes go-out {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  46%,
+  60% {
+    left: calc(50% - 46px);
+    opacity: 1;
+  }
+  72%,
+  100% {
+    left: calc(50% - 46px);
+    opacity: 0;
+  }
+}
+@keyframes go-through {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 12px);
+    opacity: 0;
+  }
+}
+
+/* ── The SDK ── */
+
+.sdk-show {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.sdk-code {
+  display: grid;
+  align-content: space-between;
+  gap: clamp(16px, 3svh, 28px);
+  padding: clamp(16px, 3svh, 26px);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--card);
+}
+.sdk-code .snippet {
+  border: 0;
+  background: var(--raise);
+}
+.sdk-code pre {
+  padding-block: clamp(14px, 2.6svh, 22px);
+  font-size: 14px;
+}
+.sdk-show > img {
+  position: absolute;
+  right: 0;
+  width: calc(46.5% - 8px);
+  height: 100%;
+  border-radius: 30px;
+  object-fit: cover;
+}
+.sdk-guide {
+  margin-top: clamp(18px, 3.4svh, 32px);
+  font-size: 19px;
+}
+
+/* ── What a team needs to know ── */
+
+.plain {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px 48px;
+  margin-top: clamp(20px, 4.4svh, 48px);
+}
+.plain .icon {
+  margin-bottom: clamp(8px, 1.6svh, 18px);
+  color: var(--accent);
+}
+.plain h3 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.plain p {
+  margin-top: 5px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.plain a {
+  color: var(--accent);
+}
+
+@media (max-width: 1040px) {
+  .inside li {
+    grid-template-columns: minmax(0, 1fr) 150px minmax(0, 0.9fr);
+    padding-inline: 26px;
+  }
+}
+@media (max-width: 860px) {
+  .sdk-show,
+  .plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sdk-show > img {
+    position: static;
+    width: 100%;
+    height: clamp(190px, 27svh, 320px);
+    object-position: 50% 100%;
+  }
+  .plain {
+    gap: 30px;
+  }
+  /* What happens above, the verdict below, and the guard beside both */
+  .inside li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px 16px;
+    padding: 16px 20px;
+  }
+  .inside-end small,
+  .inside-who .tile {
+    display: none;
+  }
+  .inside-who {
+    grid-area: 1 / 2;
+  }
+  .inside-end {
+    grid-area: 2 / 2;
+  }
+  .inside-way {
+    grid-area: 1 / 1 / 3 / 2;
+    justify-self: center;
+    width: 2px;
+    height: 100%;
+    margin: 0;
+    background: linear-gradient(var(--line-2), var(--tone-solid)) !important;
+  }
+  .inside-way::after {
+    display: none;
+  }
+  .inside-gate {
+    width: 44px;
+    height: 44px;
+  }
+  .inside-gate .guard-mark {
+    scale: 0.8;
+  }
+}
+@media (max-width: 720px) {
+  .inside li {
+    gap: 4px 14px;
+    padding: 11px 16px;
+  }
+  .inside small {
+    line-height: 1.35;
+  }
+  .plain h3 {
+    font-size: 18px;
+  }
+  .plain .icon {
+    display: none;
+  }
+  .sdk-show > img {
+    height: clamp(120px, 20svh, 190px) !important;
+  }
+  .sdk-code {
+    padding: 14px;
+  }
+  .sdk-code pre {
+    font-size: 13px;
+  }
+  .sdk-show > img {
+    border-radius: 24px;
+  }
+}
+@media (min-width: 900px) {
+  .calls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -8,23 +8,25 @@
     "ScamShield Mono", ui-monospace, "Cascadia Mono", "SF Mono", Consolas,
     monospace;
 
-  --bg: #0b0e0d;
-  --card: #121615;
-  --raise: #1a201e;
-  --raise-2: #232a28;
+  /* Neutral greys without a tint, so that green, amber and red are the only colours */
+  --bg: #050505;
+  --card: #0d0d0e;
+  --raise: #141416;
+  --raise-2: #1e1e21;
   /* The chosen tab, lifted above its row */
-  --pill: #2c3532;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-2: rgba(255, 255, 255, 0.15);
-  --ink: #f1f5f3;
-  --ink-2: #a7b2ad;
-  --ink-3: #7f8b86;
+  --pill: #2b2b2f;
+  --line: #1c1c1f;
+  --line-2: #2f2f34;
+  --ink: #fafafa;
+  --ink-2: #a3a3aa;
+  --ink-3: #7e7e86;
 
-  --green: #3ddc84;
-  --green-solid: #34d17b;
-  --green-solid-hover: #4be08f;
-  --on-green: #04170c;
-  --green-soft: rgba(61, 220, 132, 0.13);
+  /* One clean green. Text on it is almost black, in both themes. */
+  --accent: #19e07f;
+  --accent-solid: #08d873;
+  --accent-solid-hover: #2eeb90;
+  --on-accent: #001a0c;
+  --accent-soft: rgba(8, 216, 115, 0.14);
 
   --red: #ff6b66;
   --red-solid: #f0524d;
@@ -42,22 +44,22 @@
 
 :root[data-theme="light"],
 :host([data-theme="light"]) {
-  --bg: #f4f7f5;
+  --bg: #ffffff;
   --card: #ffffff;
-  --raise: #f3f6f4;
-  --raise-2: #e8edea;
+  --raise: #f4f4f5;
+  --raise-2: #ececee;
   --pill: #ffffff;
-  --line: rgba(13, 32, 23, 0.1);
-  --line-2: rgba(13, 32, 23, 0.18);
-  --ink: #0e1512;
-  --ink-2: #51605a;
-  --ink-3: #6b7a73;
+  --line: #e9e9eb;
+  --line-2: #d6d6da;
+  --ink: #0a0a0b;
+  --ink-2: #56565e;
+  --ink-3: #6f6f78;
 
-  --green: #0a7f45;
-  --green-solid: #0c8a4b;
-  --green-solid-hover: #0a7a42;
-  --on-green: #ffffff;
-  --green-soft: rgba(12, 138, 75, 0.1);
+  --accent: #007a3e;
+  --accent-solid: #08d873;
+  --accent-solid-hover: #00c868;
+  --on-accent: #001a0c;
+  --accent-soft: rgba(0, 190, 98, 0.12);
 
   --red: #c93430;
   --red-solid: #dc423d;
@@ -67,6 +69,5 @@
   --amber-solid: #e59b18;
   --amber-soft: rgba(229, 155, 24, 0.13);
 
-  --shadow:
-    0 0 0 1px rgba(13, 32, 23, 0.05), 0 32px 80px -20px rgba(13, 32, 23, 0.4);
+  --shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 32px 80px -22px rgba(0, 0, 0, 0.32);
 }
