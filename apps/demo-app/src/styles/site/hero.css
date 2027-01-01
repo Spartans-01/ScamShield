@@ -250,7 +250,7 @@ h1 {
 .hero-picture {
   position: relative;
   /* As wide as it can be while all of it is on the screen */
-  width: min(100%, calc((var(--room) - 400px) * 1.668));
+  width: min(100%, max(300px, calc((var(--room) - 650px) * 1.21)));
   margin-top: clamp(28px, 5svh, 48px);
   perspective: 1600px;
 }
@@ -282,21 +282,6 @@ h1 {
   color: var(--ink-3);
 }
 
-.why-more {
-  margin-top: clamp(22px, 4svh, 38px);
-  font-size: 19px;
-}
-
-/* ── What it is all about ── */
-
-.why-words {
-  font: 550 clamp(31px, min(5.2vw, 9.8svh), 82px) / 1.1 var(--font);
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-.why-words .own {
-  display: block;
-}
 /* ── Two ways ── */
 
 .ways {
@@ -313,12 +298,20 @@ h1 {
 }
 .ways p {
   font-size: 18px;
+  text-wrap: balance;
 }
 .ways .more {
   margin-top: 16px;
 }
+/* The windows run out of the card on the right and below it */
 .ways .shot img {
-  height: clamp(190px, calc(var(--room) - 318px), 400px);
+  width: calc(100% + 30px);
+  max-width: none;
+  height: clamp(200px, calc(var(--room) - 296px), 408px);
+  /* A little more than is seen, for when it lifts under the pointer */
+  margin-bottom: -10px;
+  border: 0;
+  border-radius: 0;
   object-fit: cover;
   object-position: 0 0;
 }
@@ -401,6 +394,7 @@ h1 {
     );
   }
   .hero-text {
+    align-self: start;
     justify-items: start;
   }
   .hero-text .actions {
@@ -413,7 +407,8 @@ h1 {
     --lean: -11deg;
     grid-area: 1 / 2 / 3 / 3;
     align-self: center;
-    width: 100%;
+    justify-self: end;
+    width: min(100%, calc((var(--room) - 176px) * 1.21));
     margin: 0;
   }
   .hero .works-in {
@@ -426,12 +421,6 @@ h1 {
   .watch {
     --clear: 40vw 44%;
     --clear-at: 30% 48%;
-  }
-}
-@media (max-width: 899px) {
-  /* A large statement has the screen for itself */
-  main > .why {
-    min-height: var(--room);
   }
 }
 @media (max-width: 860px) {
@@ -460,7 +449,7 @@ h1 {
     display: none;
   }
   .ways .shot img {
-    height: 230px;
+    height: auto;
   }
   .chapters span {
     display: none;

@@ -242,21 +242,13 @@
   gap: 48px 84px;
   align-items: center;
 }
-.teach-picture {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 30px;
-  background: var(--card);
-  padding: clamp(24px, 4.6svh, 44px) 44px 0;
-}
+/* The whole window, as large as it can be while all of it is on the screen */
 .teach-picture img {
-  width: 100%;
-  max-height: min(560px, calc(var(--room) - 130px));
-  border: 1px solid var(--line);
-  border-bottom: 0;
-  border-radius: 18px 18px 0 0;
-  object-fit: cover;
-  object-position: 0 0;
+  width: min(100%, 470px, calc((var(--room) - 84px) * 0.683));
+  margin-inline: auto;
+  border: 1px solid var(--line-2);
+  border-radius: 24px;
+  box-shadow: var(--lift);
 }
 .teach h2,
 .habits h2 {
@@ -397,11 +389,8 @@
   .teach {
     gap: 30px;
   }
-  .teach-picture {
-    padding: 22px 22px 0;
-  }
   .teach-picture img {
-    max-height: 27svh;
+    width: min(74%, calc(40svh * 0.683));
   }
   .habit-show {
     padding: 20px 22px;

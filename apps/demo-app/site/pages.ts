@@ -28,16 +28,6 @@ export const START_PAGE: SitePage = {
 
 export const SITE_PAGES: SitePage[] = [
   {
-    path: "/why",
-    file: "why",
-    name: "Why",
-    title: "Why we built ScamShield",
-    description:
-      "Attacks on banks and companies often start with one person: an email, a link or a message to an AI. This is the gap that ScamShield closes.",
-    line: "The gap we saw, and a reason for every part.",
-    next: ["/how-it-works", "How it works"],
-  },
-  {
     path: "/how-it-works",
     file: "how-it-works",
     name: "How it works",
@@ -64,7 +54,7 @@ export const SITE_PAGES: SitePage[] = [
     title: "The ScamShield extension",
     description:
       "The free extension for Chrome, Edge and Brave marks scams in Gmail and Outlook, checks links and keeps private details out of ChatGPT, Claude, Gemini and Perplexity.",
-    line: "For everyone who browses. Free, and ready in a minute.",
+    line: "Free, and ready in a minute.",
     next: ["/sdk", "And for your company?"],
   },
   {

@@ -162,8 +162,7 @@
   right: 0;
   width: calc(46.5% - 8px);
   height: 100%;
-  border-radius: 30px;
-  object-fit: cover;
+  object-fit: contain;
 }
 .sdk-guide {
   margin-top: clamp(18px, 3.4svh, 32px);
@@ -211,7 +210,6 @@
     position: static;
     width: 100%;
     height: clamp(190px, 27svh, 320px);
-    object-position: 50% 100%;
   }
   .plain {
     gap: 30px;
@@ -273,9 +271,6 @@
   }
   .sdk-code pre {
     font-size: 13px;
-  }
-  .sdk-show > img {
-    border-radius: 24px;
   }
 }
 @media (min-width: 900px) {

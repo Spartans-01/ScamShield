@@ -5,6 +5,7 @@ import {
   calm,
   countTo,
   followPointer,
+  followStory,
   leaveOpening,
   seen,
   turnToPointer,
@@ -29,11 +30,19 @@ for (const deck of document.querySelectorAll<HTMLElement>(".deck"))
   void import("./deck").then((part) => part.startDeck(deck));
 const story = document.getElementById("story");
 if (story) void import("./story").then((part) => part.startStory(story));
-const join = document.getElementById("join");
-if (join) void import("./join").then((part) => part.startJoin(join));
+for (const join of document.querySelectorAll<HTMLElement>(".join"))
+  void import("./join").then((part) => part.startJoin(join));
 if (has("player")) void import("./replay").then((part) => part.startReplay());
 if (has("lesson-crowd"))
   void import("./replay").then((part) => part.startLesson());
+
+const why = document.getElementById("why");
+if (why)
+  followStory(
+    document.querySelectorAll('.top nav a[href="/#why"]'),
+    why,
+    document.getElementById("ways")!,
+  );
 
 const watch = document.querySelector<HTMLCanvasElement>(".watch");
 if (watch) startEyes(watch);

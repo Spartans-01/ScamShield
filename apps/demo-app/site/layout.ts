@@ -2,7 +2,7 @@
 import { esc, guard, icon } from "../src/ui";
 import { GROUPS, PAGES } from "./docs";
 import { SITE, SOURCE, type Page } from "./docs/page";
-import { SITE_PAGES, START_PAGE, textOf, type SitePage } from "./pages";
+import { SITE_PAGES, textOf, type SitePage } from "./pages";
 import { PARTS } from "./parts";
 
 interface Head {
@@ -28,7 +28,7 @@ export const head = ({ title, description, path }: Head): string => `
     <meta property="og:image" content="${SITE}/preview.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="ScamShield: stop it before it is sent" />
+    <meta property="og:image:alt" content="One click can cost a company. Not on our watch. ScamShield stops a message in ChatGPT." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
@@ -40,7 +40,11 @@ export const head = ({ title, description, path }: Head): string => `
 
 // ── Top bar ─────────────────────────────────────────────────────────────────
 
+/** The reason behind ScamShield is told on the start page. */
+const WHY = "/#why";
+
 const LINKS: [href: string, name: string][] = [
+  [WHY, "Why"],
   ...SITE_PAGES.filter(({ path }) => !/team|contact/.test(path)).map(
     ({ path, name }): [string, string] => [path, name],
   ),
@@ -101,7 +105,7 @@ export const end = `
         <p>Built by the Spartans team. Free and open source, under the MIT licence.</p>
       </div>
       ${column("ScamShield", [
-        ["/why", "Why we built it"],
+        [WHY, "Why we built it"],
         ["/how-it-works", "How it works"],
         ["/attack-replay", "Attack Replay"],
         ["/extension", "The extension"],
@@ -192,6 +196,11 @@ export const lostPage = `<!doctype html>
 
 /** Each part of a page that can be found with the search. */
 export const searchIndex = () => [
+  {
+    page: "Why we built ScamShield",
+    path: WHY,
+    text: "Attacks on banks and companies often start with one person: an email, a link or a message to an AI. This is the gap that ScamShield closes.",
+  },
   ...SITE_PAGES.map(({ name, path, description }) => ({
     page: name,
     path,

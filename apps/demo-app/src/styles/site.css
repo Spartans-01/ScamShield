@@ -14,7 +14,7 @@
 
 /* ── Every part is one screen: its head and its content are seen together ── */
 
-main > :where(section:not(.deck, .join)) {
+main > :where(section:not(.deck, .join, .story)) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
@@ -23,7 +23,7 @@ main > :where(section:not(.deck, .join)) {
   padding-block: clamp(40px, 7svh, 72px);
 }
 @media (min-width: 900px) {
-  main > :where(section:not(.deck, .join)) {
+  main > :where(section:not(.deck, .join, .story)) {
     min-height: var(--room);
     padding-block: clamp(16px, 3.4svh, 44px);
   }
@@ -240,7 +240,7 @@ main > .next {
   }
 }
 @media (max-width: 720px) {
-  main > :where(section:not(.deck, .join)),
+  main > :where(section:not(.deck, .join, .story)),
   main > .next {
     width: calc(100% - 32px);
   }

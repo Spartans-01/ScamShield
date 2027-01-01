@@ -94,7 +94,8 @@ export function startStory(story: HTMLElement): void {
 
     const is = {} as Record<Happening, number>;
     for (const name of Object.keys(HAPPENS) as Happening[]) {
-      is[name] = soften(part(place, ...HAPPENS[name]));
+      const [from, to] = HAPPENS[name];
+      is[name] = soften(part(place, from, to));
       scene.style.setProperty(name, is[name].toFixed(4));
     }
     const risk = is["--risk"] * (1 - is["--cleaned"]);

@@ -1,5 +1,5 @@
 /** The larger parts of the pages. The files in site/pages say where each one goes. */
-import { esc, guard, icon, type IconName } from "../src/ui";
+import { guard, icon, type IconName } from "../src/ui";
 import { PEOPLE } from "../src/attacks";
 import { doorways, features } from "./decks";
 import { story } from "./story";
@@ -218,19 +218,61 @@ const LOOSE: [
 ][] = [
   ["mail", "Red flag", -8, -9, -17],
   ["link", "Link check", 3, -19, -9],
-  ["mask", "Scam page", 37, -21, 13],
-  ["sparkle", "Message check", -9, 9, 16],
-  ["clock", "One-click clean", -4, -2, 8],
-  ["replay", "Attack Replay", 7, -17, -12],
+  ["mask", "Scam page", 8, -18, 13],
+  ["sparkle", "Message check", -8, 5, 16],
+  ["clock", "One-click clean", -2, -4, 8],
+  ["replay", "Attack Replay", 3, 2, -12],
   ["card", "Your website", -2, 18, 7],
-  ["people", "Your company", 12, 20, -14],
-  ["flag", "Own rules", 29, 21, 9],
+  ["people", "Your company", 4, 21, -14],
+  ["flag", "Own rules", 7, 19, 9],
 ];
 
 const shield = `<div class="shield" aria-hidden="true">${LOOSE.map(
   ([name, words, x, y, turn], i) =>
     `<div class="part" style="--i: ${i}; --column: ${i % 3}; --row: ${Math.floor(i / 3)}; --x: ${x}vw; --y: ${y}svh; --turn: ${turn}deg"><span class="part-slice"></span><span class="part-face">${icon(name, 22)}${words}</span></div>`,
 ).join("")}<span class="shield-eyes"><i></i><i></i></span></div>`;
+
+// ── Statements that are told while the page scrolls ─────────────────────────
+
+/** One sentence, and between which points of the way its words come up. */
+interface Beat {
+  text: string;
+  from: number;
+  to: number;
+}
+
+const told = (beats: Beat[]) =>
+  `<h2 class="beats" data-arrive aria-label="${beats.map(({ text }) => text).join(" ")}">${beats
+    .map(({ text, from, to }) => {
+      const words = text.split(" ");
+      return `<span class="beat" aria-hidden="true">${words
+        .map((word, i) => {
+          const when = from + ((to - from) * i) / (words.length - 1);
+          return `<span class="word" style="--i: ${i}; --when: ${when.toFixed(3)}"><span>${word}</span></span>`;
+        })
+        .join(" ")}</span>`;
+    })
+    .join(" ")}</h2>`;
+
+const danger = told([
+  { text: "Companies lock their systems.", from: 0, to: 0 },
+  {
+    text: "So attackers go after the people. One friendly email can let ransomware in.",
+    from: 0.1,
+    to: 0.58,
+  },
+  { text: "One person. One bad second.", from: 0.7, to: 0.84 },
+]);
+
+const promise = told([
+  { text: "More features do not make people safer.", from: 0, to: 0 },
+  {
+    text: "So we built one shield, and gave every part of it a reason.",
+    from: 0.12,
+    to: 0.58,
+  },
+  { text: "One idea, all the way through.", from: 0.68, to: 0.81 },
+]);
 
 // ── The live form ───────────────────────────────────────────────────────────
 
@@ -381,6 +423,8 @@ export const PARTS = {
   story,
   reasons,
   shield,
+  danger,
+  promise,
   crowd,
   player,
   chapters,

@@ -43,12 +43,11 @@ const deck = ({ id, name, chapters }: Deck) => `
     </div>
     <div class="deck-stage">
       <div class="deck-lean">${chapters
-          .map(
-            ({ card }, i) =>
-              `<div class="card" style="--off: ${i}"><div class="view">${card}</div></div>`,
-          )
-          .join("")
-      }</div>
+        .map(
+          ({ card }, i) =>
+            `<div class="card" style="--off: ${i}"><div class="view">${card}</div></div>`,
+        )
+        .join("")}</div>
     </div>
   </div>
 </section>`;

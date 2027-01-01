@@ -1,9 +1,12 @@
-/* Nine loose parts that become one shield */
+/* Statements that are told while the page scrolls, and the parts that become one shield */
 
 .join {
   --joined: 0;
-  height: calc(var(--room) + 150svh);
+  /* A long way, so that there is time for every sentence */
+  height: calc(var(--room) + 380svh);
   overflow: clip;
+  /* A link that leads here ends exactly where the words begin to move */
+  scroll-margin-top: -24px;
 }
 .join-hold {
   position: sticky;
@@ -17,12 +20,77 @@
   height: var(--room);
   margin-inline: auto;
 }
-.join .why-words {
+/* Words that have the screen for themselves */
+.join--alone {
+  --shift: 42%;
+  height: calc(var(--room) + 220svh);
+}
+.join--alone .join-hold {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+}
+.join--alone .beats {
+  font-size: clamp(31px, min(5.1vw, 10svh), 88px);
+}
+
+/* ── The words ── */
+
+.beats {
+  /* The first sentence stands in the middle, and makes room for the others */
+  --room-made: clamp(0, (var(--joined) - 0.08) / 0.52, 1);
+  --below: calc(
+    1 - var(--room-made) * var(--room-made) * (3 - 2 * var(--room-made))
+  );
   position: relative;
   z-index: 1;
-  font-size: clamp(31px, min(4.5vw, 9svh), 78px);
-  line-height: 1.07;
+  font-size: clamp(31px, min(4.35vw, 8.5svh), 80px);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -0.052em;
+  transform: translateY(calc(var(--below) * var(--shift, 34%)));
 }
+.beat {
+  display: block;
+}
+.beat + .beat {
+  margin-top: 0.34em;
+}
+/* What is said steps back for what comes next */
+.beat:first-child {
+  color: color-mix(
+    in srgb,
+    var(--ink-3) calc(clamp(0, (var(--joined) - 0.1) * 4, 1) * 100%),
+    var(--ink)
+  );
+}
+.beat + .beat .word > span {
+  --come: clamp(0, (var(--joined) - var(--when)) / 0.13, 1);
+  --away: calc((1 - var(--come)) * (1 - var(--come)));
+  transform: translateY(calc(var(--away) * 112%))
+    rotate(calc(var(--away) * 8deg));
+  transform-origin: 0 100%;
+  transition: none;
+  animation: none;
+}
+.beat:last-child {
+  position: relative;
+  color: var(--accent-big, var(--accent));
+}
+/* And this line really goes all the way through */
+.join:has(.shield) .beat:last-child::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 0.42em);
+  left: 0;
+  width: 100vw;
+  height: 3px;
+  background: var(--accent-solid);
+  transform: scaleX(clamp(0, (var(--joined) - 0.88) / 0.12, 1));
+  transform-origin: 0 50%;
+}
+
+/* ── The shield ── */
+
 .shield {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3.1 1.6 17.8 20.9' preserveAspectRatio='none'%3E%3Cpath d='M11.1 1.8a2.6 2.6 0 0 1 1.8 0l6.3 2.3a2.5 2.5 0 0 1 1.65 2.35v5.35c0 5-3.35 8.5-7.9 10.3a2.5 2.5 0 0 1-1.9 0c-4.55-1.8-7.9-5.3-7.9-10.3V6.45A2.5 2.5 0 0 1 4.8 4.1Z'/%3E%3C/svg%3E");
   position: relative;
@@ -73,10 +141,19 @@
 .part-face .icon {
   color: var(--accent);
 }
-/* Its place in the shield. The edges lie over each other, so that no seam is left. */
+/* The whole shield lies below its parts at the end, so that no seam is left */
+.shield::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent-solid);
+  mask: var(--shape) 0 0 / 100% 100%;
+  opacity: clamp(0, (var(--joined) - 0.79) * 40, 1);
+}
+/* Its place in the shield */
 .part-slice {
   position: absolute;
-  inset: -0.6px;
+  inset: 0;
   background: var(--accent-solid);
   mask: var(--shape) calc(var(--column) * 50%) calc(var(--row) * 50%) / 300%
     300%;
@@ -116,7 +193,7 @@
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 899px) and (min-height: 461px) {
   .join-hold {
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
@@ -143,7 +220,19 @@
     height: 17px;
   }
 }
-@media (max-height: 460px), (prefers-reduced-motion: reduce) {
+/* A phone on its side: both next to each other, only smaller */
+@media (max-height: 460px) {
+  .beats {
+    font-size: 29px;
+  }
+  .shield {
+    width: calc((var(--room) - 90px) * 0.852);
+  }
+  .part-face {
+    font-size: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
   .join {
     height: auto;
   }

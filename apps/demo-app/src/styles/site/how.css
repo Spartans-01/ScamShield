@@ -1,29 +1,96 @@
 /* How it works */
 
-/* ── The message, and what ScamShield does to it ── */
+/* ── The form stays, and the words pass by ── */
 
-.deck--scene .deck-lean {
-  width: min(100%, 720px);
+.story {
+  /* How much of the page is scrolled for each step */
+  --per-step: 80svh;
+  height: calc(var(--room) + (var(--steps) + 0.5) * var(--per-step));
+  border-bottom: 1px solid var(--line);
+  background: var(--floor);
+  overflow: clip;
 }
-/* Empty sheets below it give the stack its depth */
-.sheet {
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--line-2);
-  border-radius: 24px;
-  background: var(--card);
-  opacity: 0.7;
-  transform: translate3d(2%, 9%, -70px) rotate(4deg);
+.story-hold {
+  position: sticky;
+  top: var(--bar);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1.24fr) minmax(0, 1fr);
+  gap: 20px clamp(40px, 5vw, 84px);
+  align-items: center;
+  width: min(var(--wide), 100% - 48px);
+  height: var(--room);
+  margin-inline: auto;
 }
-.sheet + .sheet {
-  opacity: 0.4;
-  transform: translate3d(-2%, -7%, -140px) rotate(-5deg);
+/* They come from below and leave above, and fade before they reach the edge */
+.story-words {
+  align-self: stretch;
+  overflow: clip;
+  mask: linear-gradient(transparent 2%, #000 24% 76%, transparent 98%);
 }
+.story-way,
+.story-way ol {
+  display: grid;
+  gap: clamp(76px, 15svh, 150px);
+}
+.story-way {
+  position: relative;
+  will-change: transform;
+}
+.story-way ol {
+  counter-reset: step;
+}
+.story-step {
+  /* 1 in the middle of the screen, 0 at the next step */
+  --near: clamp(0, 1.18 - var(--far, 1) * 1.18, 1);
+  opacity: calc(0.16 + var(--near) * 0.84);
+  transform: scale(calc(0.93 + var(--near) * 0.07));
+  transform-origin: 0 50%;
+}
+.story-step :is(h1, h2) {
+  font-size: clamp(30px, min(3.3vw, 7.2svh), 60px);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+.story-step h1 {
+  font-size: clamp(38px, min(4.7vw, 10svh), 84px);
+  letter-spacing: -0.05em;
+}
+li.story-step::before {
+  counter-increment: step;
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: clamp(12px, 2.4svh, 20px);
+  border-radius: 50%;
+  background: color-mix(
+    in srgb,
+    var(--accent-solid) calc(var(--near) * 100%),
+    var(--raise-2)
+  );
+  color: color-mix(
+    in srgb,
+    var(--on-accent) calc(clamp(0, (var(--near) - 0.3) * 8, 1) * 100%),
+    var(--ink)
+  );
+  font-size: 18px;
+  font-weight: 560;
+}
+.story-step p {
+  max-width: 420px;
+  margin-top: clamp(10px, 2.2svh, 20px);
+  font-size: clamp(17px, 2.5svh, 20px);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* ── The form. Everything in it follows the page, forwards and backwards. ── */
+
 .scene {
   --tone: var(--ink-2);
   --tone-solid: var(--ink-3);
   position: relative;
-  transform-style: preserve-3d;
   border: 1px solid var(--line-2);
   border-radius: 24px;
   background: var(--card);
@@ -33,8 +100,7 @@
   --tone: var(--red);
   --tone-solid: var(--red-solid);
 }
-.scene.clean,
-.scene[data-step="2"] {
+.scene:is(.clean, [data-step="2"]) {
   --tone: var(--accent);
   --tone-solid: var(--accent-solid);
 }
@@ -42,8 +108,8 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 56px;
-  padding: 0 26px;
+  height: 58px;
+  padding: 0 28px;
   border-bottom: 1px solid var(--line);
   font-size: 15px;
   color: var(--ink-2);
@@ -52,14 +118,14 @@
   margin-left: auto;
   font-weight: 560;
   color: var(--tone);
-  transition: color 0.3s;
+  transition: color 0.4s;
 }
 .scene-text {
   position: relative;
-  min-height: clamp(168px, 27svh, 236px);
-  padding: clamp(20px, 3.6svh, 34px) 32px;
-  font-size: clamp(19px, min(1.75vw, 3.1svh), 25px);
-  line-height: 1.62;
+  min-height: clamp(168px, 31svh, 270px);
+  padding: clamp(20px, 3.8svh, 36px) 32px;
+  font-size: clamp(19px, min(1.75vw, 3.2svh), 27px);
+  line-height: 1.66;
   letter-spacing: -0.015em;
   text-wrap: wrap;
   overflow: hidden;
@@ -68,57 +134,69 @@
 .scene-text::after {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 90px;
+  inset: 0;
   border-bottom: 2px solid var(--accent-solid);
-  background: linear-gradient(transparent, var(--accent-soft));
-  transform: translateY(-110%);
+  background: linear-gradient(transparent, var(--accent-soft)) 0 100% / 100%
+    96px no-repeat;
+  transform: translateY(
+    calc((var(--read, 0) - 1) * 100% + var(--read, 0) * 98px)
+  );
 }
-[data-step="2"] .scene-text::after {
-  animation: read-over 1.9s ease-in-out infinite;
-}
+/* The detail, its mark and the plain words share one spot, so that the text never jumps */
 .secret {
+  position: relative;
+  display: inline-grid;
+  isolation: isolate;
+  white-space: nowrap;
+}
+.secret > * {
+  grid-area: 1 / 1;
+}
+.secret > span {
+  clip-path: inset(0 0 0 calc(var(--cleaned, 0) * 100%));
+}
+.secret::before {
+  content: "";
+  position: absolute;
+  inset: 3px -4px;
+  z-index: -1;
   border-radius: 9px;
-  transition:
-    background 0.4s,
-    box-shadow 0.4s;
-}
-.scene:is([data-step="3"], [data-step="4"]) .secret {
   background: var(--amber-soft);
-  box-shadow: 0 0 0 4px var(--amber-soft);
+  clip-path: inset(
+    0 calc(100% - var(--mark, var(--lit, 0)) * 100%) 0
+      calc(var(--cleaned, 0) * 100%)
+  );
 }
-.scene:is([data-step="3"], [data-step="4"]) .secret--serious {
+.secret--serious {
+  /* The second one a moment later */
+  --mark: clamp(0, (var(--lit, 0) - 0.3) / 0.7, 1);
+}
+.secret--serious::before {
   background: var(--red-soft);
-  box-shadow: 0 0 0 4px var(--red-soft);
 }
 .secret em {
-  display: none;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 11px;
-  border-radius: 10px;
+  justify-content: center;
+  gap: 7px;
+  align-self: center;
+  height: calc(100% - 6px);
+  margin-inline: -4px;
+  border-radius: 9px;
   background: var(--accent-soft);
   font-style: normal;
   font-size: 0.9em;
   font-weight: 540;
+  line-height: 1;
   color: var(--accent);
-}
-.clean .secret > span {
-  display: none;
-}
-.clean .secret em {
-  display: inline-flex;
-  animation: pop 0.5s var(--ease);
-}
-.clean .secret--serious em {
-  animation-delay: 90ms;
+  clip-path: inset(0 calc(100% - var(--cleaned, 0) * 100%) 0 0);
 }
 .scene-foot {
   display: flex;
   align-items: center;
   gap: 18px;
-  min-height: 108px;
-  padding: 18px 26px;
+  min-height: 112px;
+  padding: 18px 28px;
   border-top: 1px solid var(--line);
 }
 .scene-sum {
@@ -128,29 +206,24 @@
   gap: 7px;
   font-size: 14px;
 }
+/* The reasons for the risk add up, and go again with the cleaning */
 .scene-sum span {
+  --come: clamp(0, (var(--score, 0) - var(--after, 0)) * 3.4, 1);
   padding: 4px 11px;
   border-radius: 99px;
   background: var(--raise-2);
   color: var(--ink-2);
-  opacity: 0;
-  translate: 0 12px;
-  transition:
-    opacity 0.4s,
-    translate 0.5s var(--ease);
+  opacity: var(--come);
+  translate: 0 calc((1 - var(--come)) * 12px);
+}
+.scene-sum span:nth-child(2) {
+  --after: 0.34;
+}
+.scene-sum span:nth-child(3) {
+  --after: 0.68;
 }
 .scene-sum b {
   color: var(--ink);
-}
-[data-step="4"] .scene-sum span {
-  opacity: 1;
-  translate: 0;
-}
-[data-step="4"] .scene-sum span:nth-child(2) {
-  transition-delay: 0.14s;
-}
-[data-step="4"] .scene-sum span:nth-child(3) {
-  transition-delay: 0.28s;
 }
 .scene-guard {
   position: relative;
@@ -172,17 +245,9 @@
 .scene-guard circle + circle {
   stroke: var(--tone-solid);
   stroke-linecap: round;
-  stroke-dasharray: 0 100;
-  opacity: 0;
-  transition:
-    stroke-dasharray 0.9s var(--ease),
-    opacity 0.2s,
-    stroke 0.3s;
-}
-[data-step="4"] .scene-guard circle + circle,
-.scene[data-step="6"] .scene-guard circle + circle {
-  stroke-dasharray: 100 100;
-  opacity: 1;
+  stroke-dasharray: calc(var(--ring, 0) * 100px) 100px;
+  opacity: clamp(0, var(--ring, 0) * 20, 1);
+  transition: stroke 0.4s;
 }
 .scene-guard .guard-body {
   fill: var(--tone-solid);
@@ -201,11 +266,8 @@
   color: var(--card);
   font-size: 14px;
   font-weight: 640;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-[data-step="4"] .scene-guard output {
-  opacity: 1;
+  opacity: clamp(0, var(--score, 0) * 12, 1);
+  transition: background 0.4s;
 }
 .scene-send {
   padding: 12px 22px;
@@ -226,9 +288,6 @@
   background: var(--accent-solid);
   color: var(--on-accent);
 }
-[data-step="6"] .scene-text {
-  animation: off-it-goes 0.9s var(--ease);
-}
 /* The answer that comes back at the end */
 .scene-reply {
   position: absolute;
@@ -244,22 +303,18 @@
   box-shadow: var(--lift);
   font-size: 16px;
   line-height: 1.5;
-  opacity: 0;
-  transform: translateY(26px) scale(0.94);
+  opacity: clamp(0, var(--sent, 0) * 1.5, 1);
+  transform: translateY(calc((1 - var(--sent, 0)) * 44px))
+    scale(calc(0.94 + var(--sent, 0) * 0.06));
   transform-origin: 0 100%;
-  transition:
-    opacity 0.3s,
-    transform 0.6s var(--ease);
 }
 .scene-reply .icon {
   margin-top: 2px;
   color: var(--accent);
 }
-[data-step="6"] .scene-reply {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.55s;
-}
+
+/* ── What works inside ── */
+
 .engines {
   padding: clamp(26px, 4.8svh, 40px) 42px clamp(28px, 5svh, 44px);
   border: 1px solid var(--line);
@@ -311,14 +366,6 @@
   color: var(--ink-2);
 }
 
-@keyframes read-over {
-  from {
-    transform: translateY(-110%);
-  }
-  to {
-    transform: translateY(290px);
-  }
-}
 @keyframes read-along {
   0%,
   100% {
@@ -338,12 +385,6 @@
     transform: scale(0.92);
   }
 }
-@keyframes off-it-goes {
-  30% {
-    transform: translateY(-16px) scale(0.985);
-  }
-}
-
 @media (max-width: 1040px) {
   .engines ul {
     grid-template-columns: 1fr 1fr 1fr;
@@ -352,32 +393,103 @@
     display: none;
   }
 }
-@media (max-width: 860px) {
+/* Narrow and high: the form on top, and the words pass below it */
+@media (max-width: 899px) and (min-height: 461px) {
+  .story-hold {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 8px;
+    padding-top: clamp(14px, 3svh, 44px);
+  }
+  .scene-text {
+    min-height: 0;
+    padding-block: 26px 34px;
+    font-size: 22px;
+  }
+  .scene-reply {
+    right: 16px;
+  }
+  .story-step h1 {
+    font-size: clamp(33px, min(8.6vw, 6svh), 64px);
+  }
+  .story-step h2 {
+    font-size: clamp(27px, min(7.2vw, 4.6svh), 48px);
+  }
+}
+@media (max-width: 720px) {
+  .story-hold {
+    width: calc(100% - 32px);
+  }
+  .scene-top {
+    height: 48px;
+    padding: 0 20px;
+  }
   .scene-text {
     min-height: 158px;
-    padding: 16px 20px;
+    padding: 14px 20px;
     font-size: 17px;
-    line-height: 1.55;
+    line-height: 1.62;
   }
   .scene-foot {
+    gap: 12px;
     min-height: 76px;
-    padding: 12px 20px;
+    padding: 10px 20px;
   }
   .scene-sum span {
-    font-size: 13px;
+    padding-inline: 9px;
+    font-size: 12.5px;
+    white-space: nowrap;
   }
   .scene-sum span:not(:last-child) {
     display: none;
   }
   .scene-guard {
-    width: 62px;
-    height: 62px;
+    width: 60px;
+    height: 60px;
   }
   .scene-reply {
-    top: calc(100% - 74px);
+    top: calc(100% - 70px);
+    right: 10px;
+    width: calc(100% - 20px);
+    padding: 13px 17px;
+    font-size: 15px;
+    line-height: 1.42;
+  }
+}
+/* A phone on its side: both next to each other, only smaller */
+@media (max-height: 460px) {
+  .scene-top {
+    height: 40px;
+  }
+  .scene-text {
+    min-height: 0;
+    padding: 12px 20px;
+    font-size: 15px;
+  }
+  .scene-foot {
+    min-height: 0;
+    padding: 12px 20px;
+  }
+  .scene-sum {
+    display: none;
+  }
+  .scene-guard {
+    width: 46px;
+    height: 46px;
+    margin-right: auto;
+  }
+  .scene-guard .guard-mark {
+    width: 26px;
+    height: 26px;
+  }
+  .scene-reply {
+    top: calc(100% - 86px);
     right: 12px;
-    width: calc(100% - 24px);
-    padding: 14px 18px;
+    font-size: 14px;
+  }
+  .story-step :is(h1, h2) {
+    font-size: 27px;
+  }
+  .story-step p {
     font-size: 15px;
   }
 }
