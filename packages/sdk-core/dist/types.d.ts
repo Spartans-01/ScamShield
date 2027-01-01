@@ -3,9 +3,9 @@ import type { MLServiceResponse } from "@scamshield/ai-engine";
 export interface InitOptions {
     /**
      * Protection mode:
-     *   strict     — block on critical risk (default)
-     *   warn-only  — always show overlay/warning, never hard-block
-     *   monitor    — silent scan, no UI, only fires onDetection callback
+     *   strict     stops the submission from a score of 60 (default)
+     *   warn-only  calls onWarning, never stops anything
+     *   monitor    stays silent, only calls onDetection
      */
     mode?: "strict" | "warn-only" | "monitor";
     /** Store anonymised replay metadata in memory. Default false. */

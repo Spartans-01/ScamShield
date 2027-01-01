@@ -8,6 +8,8 @@ import type { AdapterContext, SiteAdapter } from "@scamshield/shared-types";
  */
 export abstract class BaseAdapter implements SiteAdapter {
   abstract id: string;
+  /** In an email Enter starts a new line, so only Ctrl+Enter and the button send. */
+  readonly isEmailAdapter: boolean = false;
   protected observer: MutationObserver | null = null;
   protected ctx: AdapterContext | null = null;
   protected installed = false;
@@ -72,6 +74,11 @@ export abstract class BaseAdapter implements SiteAdapter {
 
     document.addEventListener("keydown", this.boundKeyHandler, { capture: true });
     document.addEventListener("click", this.boundClickHandler, { capture: true });
+    // Mail apps may send on mouse up, before the click arrives
+    if (this.isEmailAdapter) {
+      document.addEventListener("mousedown", this.boundClickHandler, { capture: true });
+      document.addEventListener("mouseup", this.boundClickHandler, { capture: true });
+    }
 
     // Paste tracking — signals to the AI engine that data was pasted not typed
     const input = this.findInputElement();
@@ -92,7 +99,9 @@ export abstract class BaseAdapter implements SiteAdapter {
       document.removeEventListener("keydown", this.boundKeyHandler, { capture: true });
     }
     if (this.boundClickHandler) {
-      document.removeEventListener("click", this.boundClickHandler, { capture: true });
+      for (const type of ["click", "mousedown", "mouseup"] as const) {
+        document.removeEventListener(type, this.boundClickHandler, { capture: true });
+      }
     }
     this.observer?.disconnect();
     this.observer = null;
@@ -101,8 +110,9 @@ export abstract class BaseAdapter implements SiteAdapter {
   }
 
   private onKeyDown(e: KeyboardEvent): void {
-    if (this.bypassing || this.checking) return;
+    if (this.bypassing) return;
     if (e.key !== "Enter" || e.shiftKey) return;
+    if (this.isEmailAdapter && !e.ctrlKey && !e.metaKey) return;
 
     const input = this.findInputElement();
     if (!input) {
@@ -131,6 +141,13 @@ export abstract class BaseAdapter implements SiteAdapter {
       return;
     }
 
+    // The same message is being checked: a second Enter must not send it meanwhile
+    if (this.checking) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+
     const text = this.extractText(input);
     if (!text.trim()) return;
 
@@ -140,6 +157,11 @@ export abstract class BaseAdapter implements SiteAdapter {
     e.stopImmediatePropagation();
 
     this.runCheck(text, () => {
+      const button = this.isEmailAdapter ? this.findSendButton() : null;
+      if (button) {
+        this.press(button);
+        return;
+      }
       // Re-dispatch Enter key
       this.bypassing = true;
       input.dispatchEvent(
@@ -157,13 +179,15 @@ export abstract class BaseAdapter implements SiteAdapter {
   }
 
   private onClick(e: MouseEvent): void {
-    if (this.bypassing || this.checking) return;
+    if (this.bypassing) return;
 
     // composedPath() gives the real target even across shadow DOM boundaries
     const path = e.composedPath?.() ?? [e.target];
     const clickedBtn = path
-      .map((el) => (el instanceof HTMLElement ? el.closest("button") : null))
-      .find((el): el is HTMLButtonElement => el !== null) ?? null;
+      .map((el) =>
+        el instanceof HTMLElement ? el.closest<HTMLElement>('button, [role="button"]') : null,
+      )
+      .find((el): el is HTMLElement => el !== null) ?? null;
     if (!clickedBtn) return;
 
     if (!this.isSendButton(clickedBtn)) return;
@@ -184,13 +208,21 @@ export abstract class BaseAdapter implements SiteAdapter {
 
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (e.type !== "click" || this.checking) return;
 
-    this.runCheck(text, () => {
-      // Re-click the send button
-      this.bypassing = true;
-      clickedBtn.click();
-      this.bypassing = false;
-    });
+    this.runCheck(text, () => this.press(clickedBtn));
+  }
+
+  /** Presses the send button for the person, past our own listeners. */
+  private press(button: HTMLElement): void {
+    this.bypassing = true;
+    if (this.isEmailAdapter) {
+      for (const type of ["mousedown", "mouseup"]) {
+        button.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+      }
+    }
+    button.click();
+    this.bypassing = false;
   }
 
   private async runCheck(text: string, onAllow: () => void): Promise<void> {

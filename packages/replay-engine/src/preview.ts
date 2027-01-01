@@ -45,7 +45,7 @@ const POSSIBLE_IMPACT: Record<DetectionCategory, string> = {
  * IMPORTANT: This function is intentionally pure — it receives the raw value
  * in memory, returns the masked string, and the caller never stores the raw.
  */
-function maskValue(raw: string): string {
+export function maskValue(raw: string): string {
   const v = raw.trim();
   if (v.length <= 4)  return "*".repeat(v.length);
   if (v.length <= 8)  return v.slice(0, 2) + "*".repeat(v.length - 2);

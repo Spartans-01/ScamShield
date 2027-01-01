@@ -88,6 +88,10 @@ export class ScamShield {
         ScamShield._instance = instance;
         return instance;
     }
+    /** The protection mode this instance was created with. */
+    get mode() {
+        return this._mode;
+    }
     constructor(options = {}) {
         this._mode = options.mode ?? "strict";
         this._onDetection = options.onDetection;

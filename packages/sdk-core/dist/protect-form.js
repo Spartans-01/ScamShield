@@ -47,7 +47,7 @@ export function protectForm(form, options, sdk) {
             e.stopImmediatePropagation();
             options.onBlocked?.(result);
         }
-        else if (!result.isSafe) {
+        else if (!result.isSafe && sdk.mode !== "monitor") {
             options.onWarning?.(result);
         }
     };

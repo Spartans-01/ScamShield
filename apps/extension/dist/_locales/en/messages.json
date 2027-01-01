@@ -1,188 +1,515 @@
 {
-  "ext_name": { "message": "ScamShield" },
+  "ext_name": {
+    "message": "ScamShield"
+  },
   "ext_description": {
-    "message": "Detect and prevent sensitive data from being sent to external AI tools"
+    "message": "Stops private details and scams before they leave your browser"
   },
-
-  "header_subtitle": { "message": "Data Protection" },
-  "theme_toggle_title": { "message": "Switch theme" },
-  "tab_activity": { "message": "Activity" },
-  "tab_prompts": { "message": "Prompt Library" },
-
-  "status_checking": { "message": "Checking…" },
-  "status_connected": { "message": "Connected & Protected" },
-  "status_disconnected": { "message": "Not connected — default settings" },
-
-  "badge_active": { "message": "Active" },
-  "badge_na": { "message": "N/A" },
-  "badge_company": { "message": "Company" },
-
-  "section_today": { "message": "Today's Activity" },
-  "stat_detected": { "message": "Detected" },
-  "stat_blocked": { "message": "Blocked" },
-  "stat_override": { "message": "Override" },
-
-  "section_current_page": { "message": "Current Page" },
-  "info_ai_tool": { "message": "AI Tool" },
-  "info_protection": { "message": "Protection" },
-  "current_tool_none": { "message": "No AI tool" },
-
-  "section_recent": { "message": "Recent Detections" },
-  "empty_no_detections": { "message": "No detections yet." },
-  "empty_session_clean": { "message": "Your session is clean." },
-
-  "action_blocked": { "message": "Blocked" },
-  "action_override": { "message": "Override" },
-  "action_warning": { "message": "Warning" },
-
-  "section_connect": { "message": "Optional: Connect enterprise dashboard" },
-  "input_url_placeholder": { "message": "Dashboard URL (e.g. http://localhost:3000)" },
-  "input_token_placeholder": { "message": "Auth Token" },
-  "btn_connect": { "message": "Connect" },
-  "connect_standalone_hint": {
-    "message": "Not required in standalone mode — the extension works without a dashboard."
+  "theme_toggle_title": {
+    "message": "Switch theme"
   },
-  "btn_open_dashboard": { "message": "Open Dashboard" },
-
-  "section_company_library": { "message": "Company Library" },
-  "section_my_prompts": { "message": "My Prompts" },
-  "btn_new": { "message": "New" },
-  "prompt_form_new": { "message": "New Prompt" },
-  "prompt_form_edit": { "message": "Edit Prompt" },
-  "prompt_title_placeholder": { "message": "Title (e.g. 'Code Review Checklist')" },
-  "prompt_content_placeholder": { "message": "Prompt text…" },
-  "btn_save": { "message": "Save" },
-  "btn_cancel": { "message": "Cancel" },
-  "btn_use": { "message": "Use" },
-  "btn_edit_title": { "message": "Edit" },
-  "btn_delete_title": { "message": "Delete" },
-  "prompts_empty_line1": { "message": "No personal prompts saved yet." },
-  "prompts_empty_line2": { "message": "Click <strong>New</strong> to create your first prompt." },
-
-  "footer_tagline": { "message": "Privacy-first AI Governance" },
-
-  "category_email": { "message": "Email address" },
-  "category_phone": { "message": "Phone number" },
-  "category_iban": { "message": "IBAN" },
-  "category_swift_bic": { "message": "SWIFT/BIC code" },
-  "category_credit_card": { "message": "Credit card" },
-  "category_address": { "message": "Postal address" },
-  "category_customer_id": { "message": "Customer / order ID" },
-  "category_employee_id": { "message": "Employee ID" },
-  "category_secret": { "message": "Secret / API key" },
-  "category_hr_data": { "message": "HR data" },
-  "category_custom_keyword": { "message": "Restricted keyword" },
-
-  "category_email_risk": {
-    "message": "Email addresses are personal data under GDPR Art. 4 and must not be transmitted to external AI services without a legal basis."
+  "tab_activity": {
+    "message": "Activity"
+  },
+  "tab_prompts": {
+    "message": "Prompts"
+  },
+  "hero_on": {
+    "message": "Protecting $1"
+  },
+  "hero_on_sub_chat": {
+    "message": "Every message is checked before it is sent."
+  },
+  "hero_on_sub_mail": {
+    "message": "Emails and links are checked as you open them."
+  },
+  "hero_ready": {
+    "message": "Ready to protect you"
+  },
+  "hero_ready_sub": {
+    "message": "Starts by itself on these sites:"
+  },
+  "section_today": {
+    "message": "Today"
+  },
+  "stat_caught": {
+    "message": "caught"
+  },
+  "stat_stopped": {
+    "message": "Stopped"
+  },
+  "stat_cleaned": {
+    "message": "Cleaned"
+  },
+  "stat_sent": {
+    "message": "Sent anyway"
+  },
+  "section_recent": {
+    "message": "Recent"
+  },
+  "empty_title": {
+    "message": "Nothing caught yet"
+  },
+  "empty_text": {
+    "message": "Private details you are about to share will show up here."
+  },
+  "more_kinds": {
+    "message": "+$1 more"
+  },
+  "time_now": {
+    "message": "now"
+  },
+  "section_connect": {
+    "message": "Company dashboard"
+  },
+  "connect_hint": {
+    "message": "Optional. Adds the rules of your company."
+  },
+  "connect_on": {
+    "message": "Connected"
+  },
+  "input_url_placeholder": {
+    "message": "Dashboard address"
+  },
+  "input_token_placeholder": {
+    "message": "Access token"
+  },
+  "btn_connect": {
+    "message": "Connect"
+  },
+  "btn_open_dashboard": {
+    "message": "Open dashboard"
+  },
+  "section_company_library": {
+    "message": "From your company"
+  },
+  "section_my_prompts": {
+    "message": "My prompts"
+  },
+  "btn_new": {
+    "message": "New"
+  },
+  "prompt_form_new": {
+    "message": "New prompt"
+  },
+  "prompt_form_edit": {
+    "message": "Edit prompt"
+  },
+  "prompt_title_placeholder": {
+    "message": "Title"
+  },
+  "prompt_content_placeholder": {
+    "message": "Write the prompt…"
+  },
+  "btn_save": {
+    "message": "Save"
+  },
+  "btn_cancel": {
+    "message": "Cancel"
+  },
+  "btn_use": {
+    "message": "Insert"
+  },
+  "btn_edit_title": {
+    "message": "Edit"
+  },
+  "btn_delete_title": {
+    "message": "Delete"
+  },
+  "prompts_empty_title": {
+    "message": "Save a prompt once, use it anywhere"
+  },
+  "prompts_empty_text": {
+    "message": "Insert it into ChatGPT, Claude, Gemini or Perplexity with one click."
+  },
+  "insert_failed": {
+    "message": "Open a supported chat first"
+  },
+  "category_email": {
+    "message": "Email address"
+  },
+  "category_phone": {
+    "message": "Phone number"
+  },
+  "category_iban": {
+    "message": "Bank account"
+  },
+  "category_swift_bic": {
+    "message": "Bank code"
+  },
+  "category_credit_card": {
+    "message": "Card number"
+  },
+  "category_address": {
+    "message": "Home address"
+  },
+  "category_customer_id": {
+    "message": "Customer number"
+  },
+  "category_employee_id": {
+    "message": "Employee number"
+  },
+  "category_secret": {
+    "message": "Password or key"
+  },
+  "category_hr_data": {
+    "message": "Staff record"
+  },
+  "category_custom_keyword": {
+    "message": "Company word"
+  },
+  "category_unknown": {
+    "message": "Private detail"
   },
   "category_email_action": {
-    "message": "Replace the address with a neutral phrase such as 'the user concerned' or 'colleague XY' — no real mail address."
+    "message": "Write “the customer” or “my colleague” instead."
   },
-  "category_phone_risk": {
-    "message": "Phone numbers allow direct identification of individuals and are subject to data protection rules."
+  "category_email_risk": {
+    "message": "An email address points to one person. Privacy laws such as POPIA and the GDPR protect it."
   },
   "category_phone_action": {
-    "message": "Remove the number or replace it with '[phone number]'. Describe the matter without a concrete sequence of digits."
+    "message": "Leave the number out."
   },
-  "category_iban_risk": {
-    "message": "IBAN numbers are highly sensitive banking data. Unauthorised disclosure can have civil and criminal consequences."
+  "category_phone_risk": {
+    "message": "A phone number lets strangers reach and identify one person."
   },
   "category_iban_action": {
-    "message": "Remove the IBAN completely. Use 'the account of the person concerned' without any account number instead."
+    "message": "Write “the customer's account” instead."
   },
-  "category_swift_bic_risk": {
-    "message": "SWIFT/BIC codes identify banks in international wire transfers and can expose sensitive financial routing information."
+  "category_iban_risk": {
+    "message": "A bank account number can be used for fraud and is hard to take back."
   },
   "category_swift_bic_action": {
-    "message": "Remove the SWIFT/BIC code. Refer to the bank or transfer route without including the concrete identifier."
+    "message": "Name the bank without its code."
   },
-  "category_credit_card_risk": {
-    "message": "Credit card data is subject to PCI-DSS compliance obligations. Transmitting it to external services is prohibited."
+  "category_swift_bic_risk": {
+    "message": "Together with an account number, this code opens the way to a transfer."
   },
   "category_credit_card_action": {
-    "message": "Remove the card number. Describe the issue with 'the payment method' without any concrete digits."
+    "message": "Write “the payment card” instead."
   },
-  "category_address_risk": {
-    "message": "Postal addresses allow physical localisation of individuals and are protected data under GDPR."
+  "category_credit_card_risk": {
+    "message": "Card numbers may not be shared with other services under the PCI DSS rules."
   },
   "category_address_action": {
-    "message": "Replace the address with 'customer address' or 'shipping address' — without street, ZIP, or city."
+    "message": "Write “the delivery address” instead."
   },
-  "category_customer_id_risk": {
-    "message": "Customer and order numbers can be used to identify individuals or link data sets."
+  "category_address_risk": {
+    "message": "An address shows where a person can be found."
   },
   "category_customer_id_action": {
-    "message": "Pseudonymise the ID (e.g. 'customer A', 'order #XYZ') or describe the case without a real reference number."
+    "message": "Write “customer A” instead."
   },
-  "category_employee_id_risk": {
-    "message": "Employee numbers are internal identifiers and must not be shared with external services."
+  "category_customer_id_risk": {
+    "message": "A customer number can be linked back to one person and their orders."
   },
   "category_employee_id_action": {
-    "message": "Replace the number with a role description such as 'the employee concerned' or 'colleague from team X'."
+    "message": "Write “the employee” instead."
   },
-  "category_secret_risk": {
-    "message": "API keys, passwords, and tokens grant access to systems. A compromise can lead to serious security incidents."
+  "category_employee_id_risk": {
+    "message": "Staff numbers are internal and lead to personal records."
   },
   "category_secret_action": {
-    "message": "Remove the secret immediately and rotate it in your system. Describe the issue without any concrete credentials."
+    "message": "Remove it. If it was shared before, change it now."
   },
-  "category_hr_data_risk": {
-    "message": "Salary data, social security numbers, and other HR information are particularly sensitive data under GDPR Art. 9."
+  "category_secret_risk": {
+    "message": "Whoever has a password or key can open the system behind it."
   },
   "category_hr_data_action": {
-    "message": "Replace concrete HR data with generic descriptions ('salary range', 'person concerned') without real values."
+    "message": "Describe the case without real values."
   },
-  "category_custom_keyword_risk": {
-    "message": "This term has been classified as confidential by your organisation's compliance policies."
+  "category_hr_data_risk": {
+    "message": "Salaries and ID numbers are among the most protected personal data."
   },
   "category_custom_keyword_action": {
-    "message": "Remove or rephrase the flagged term in line with your internal communication policies."
+    "message": "Use a general word instead."
   },
-
-  "category_unknown": { "message": "Sensitive data" },
-  "category_unknown_risk": {
-    "message": "This content was flagged as potentially sensitive by the compliance policy."
+  "category_custom_keyword_risk": {
+    "message": "Your company keeps this word inside."
   },
   "category_unknown_action": {
-    "message": "Review the flagged content and remove or rephrase any sensitive information before sending."
+    "message": "Check this part before you send."
   },
-
-  "overlay_title_blocked": { "message": "Transmission blocked" },
-  "overlay_title_warning": { "message": "Sensitive data detected" },
-  "overlay_risk_critical": { "message": "Critical risk" },
-  "overlay_risk_high": { "message": "High risk" },
-  "overlay_risk_medium": { "message": "Medium risk" },
-  "overlay_risk_low": { "message": "Low risk" },
-  "overlay_risk_signals_label": { "message": "Risk signals" },
-  "overlay_risk_score_title": { "message": "Composite risk score" },
-  "overlay_default_block_message": {
-    "message": "This message contains restricted data and cannot be sent under your organisation's compliance policies."
+  "category_unknown_risk": {
+    "message": "This part may be private."
   },
-  "overlay_default_warn_message": {
-    "message": "Your message contains potentially sensitive information. Please review it carefully before continuing."
+  "impact_email": {
+    "message": "Shows who you are writing about"
   },
-  "overlay_why_blocked": { "message": "Why was this blocked?" },
-  "overlay_section_detected_data": { "message": "Detected data" },
-  "overlay_recommendation_label": { "message": "Recommendation" },
-  "overlay_triggered_policies": { "message": "Triggered policies" },
-  "overlay_redact_section_label": { "message": "Cleaned version" },
-  "overlay_redact_hint": {
-    "message": "Sensitive parts have been replaced with placeholders. You can still adjust the text before sending."
+  "impact_phone": {
+    "message": "Strangers could call or message them"
   },
-  "overlay_redact_textarea_aria": { "message": "Cleaned text" },
-  "overlay_btn_anonymize": { "message": "Anonymise text" },
-  "overlay_btn_send_redacted": { "message": "Send cleaned" },
-  "overlay_btn_back": { "message": "Back & edit" },
-  "overlay_btn_override_send": { "message": "Override & send" },
-  "overlay_btn_send_anyway": { "message": "Send anyway" },
-
-  "overlay_btn_leak_replay": { "message": "View Leak Replay" },
-  "overlay_lr_title": { "message": "Leak Replay" },
-  "overlay_lr_subtitle": { "message": "What would have been transmitted" },
-  "overlay_lr_back": { "message": "Back" },
-  "overlay_lr_blocked_status": { "message": "Blocked before transmission" },
-  "overlay_lr_what_exposed": { "message": "What would have been exposed" },
-  "overlay_lr_privacy_note": { "message": "Raw values shown in memory only. Nothing is stored or sent." },
-  "overlay_block_only_notice": { "message": "Policy enforced — override not permitted" }
+  "impact_iban": {
+    "message": "Money could be taken from the account"
+  },
+  "impact_swift_bic": {
+    "message": "Helps a transfer to the wrong hands"
+  },
+  "impact_credit_card": {
+    "message": "Someone could pay with this card"
+  },
+  "impact_address": {
+    "message": "Shows where someone lives"
+  },
+  "impact_customer_id": {
+    "message": "Leads back to one customer"
+  },
+  "impact_employee_id": {
+    "message": "Leads back to one employee"
+  },
+  "impact_secret": {
+    "message": "Opens the system behind it"
+  },
+  "impact_hr_data": {
+    "message": "Reveals a private staff record"
+  },
+  "impact_custom_keyword": {
+    "message": "Reveals what your company keeps inside"
+  },
+  "clean_email": {
+    "message": "email"
+  },
+  "clean_phone": {
+    "message": "phone number"
+  },
+  "clean_iban": {
+    "message": "bank account"
+  },
+  "clean_swift_bic": {
+    "message": "bank code"
+  },
+  "clean_credit_card": {
+    "message": "card number"
+  },
+  "clean_address": {
+    "message": "address"
+  },
+  "clean_customer_id": {
+    "message": "customer number"
+  },
+  "clean_employee_id": {
+    "message": "employee number"
+  },
+  "clean_secret": {
+    "message": "secret"
+  },
+  "clean_hr_data": {
+    "message": "staff record"
+  },
+  "clean_custom_keyword": {
+    "message": "removed"
+  },
+  "risk_critical": {
+    "message": "Critical risk"
+  },
+  "risk_high": {
+    "message": "High risk"
+  },
+  "risk_medium": {
+    "message": "Medium risk"
+  },
+  "risk_low": {
+    "message": "Low risk"
+  },
+  "score_label": {
+    "message": "Risk"
+  },
+  "dialog_stop_title": {
+    "message": "Stopped before it was sent"
+  },
+  "dialog_warn_title": {
+    "message": "Check this before you send"
+  },
+  "dialog_sub_one": {
+    "message": "1 private detail. $1 has not seen it."
+  },
+  "dialog_sub_many": {
+    "message": "$1 private details. $2 has not seen them."
+  },
+  "dialog_clean_title": {
+    "message": "Safe to send"
+  },
+  "dialog_clean_sub": {
+    "message": "$1 will only see the green words."
+  },
+  "tab_message": {
+    "message": "Your message"
+  },
+  "tab_replay": {
+    "message": "Leak Replay"
+  },
+  "tab_why": {
+    "message": "Why"
+  },
+  "view_original": {
+    "message": "Original"
+  },
+  "view_clean": {
+    "message": "Clean"
+  },
+  "btn_clean": {
+    "message": "Clean my message"
+  },
+  "btn_send_clean": {
+    "message": "Send clean version"
+  },
+  "btn_edit_message": {
+    "message": "Edit message"
+  },
+  "btn_send_anyway": {
+    "message": "Send anyway"
+  },
+  "send_locked": {
+    "message": "Cannot be sent as it is"
+  },
+  "checked_here": {
+    "message": "Checked on this device"
+  },
+  "toast_clean_sent": {
+    "message": "Clean version sent. Your details stayed here."
+  },
+  "replay_you": {
+    "message": "You"
+  },
+  "replay_caught": {
+    "message": "$1 caught"
+  },
+  "replay_reached": {
+    "message": "0 reached $1"
+  },
+  "btn_play_again": {
+    "message": "Play again"
+  },
+  "why_pair": {
+    "message": "$1 + $2"
+  },
+  "why_volume": {
+    "message": "$1 details in one message"
+  },
+  "why_site": {
+    "message": "Where it was going"
+  },
+  "mail_title": {
+    "message": "Be careful with this email"
+  },
+  "mail_title_high": {
+    "message": "This email looks like a scam"
+  },
+  "mail_sub": {
+    "message": "Do not open its links or send it personal details."
+  },
+  "mail_link_hint": {
+    "message": "Where the link really goes"
+  },
+  "btn_inbox": {
+    "message": "Back to inbox"
+  },
+  "btn_read_anyway": {
+    "message": "Read it anyway"
+  },
+  "link_title": {
+    "message": "Check this link first"
+  },
+  "link_title_high": {
+    "message": "This link is not safe"
+  },
+  "link_sub": {
+    "message": "It has not been opened."
+  },
+  "btn_stay": {
+    "message": "Stay here"
+  },
+  "btn_open_anyway": {
+    "message": "Open it anyway"
+  },
+  "checking_link": {
+    "message": "Checking this link…"
+  },
+  "page_title": {
+    "message": "Be careful on this page"
+  },
+  "page_title_high": {
+    "message": "This page looks like a scam"
+  },
+  "page_sub": {
+    "message": "Nothing you typed has been sent."
+  },
+  "btn_leave_page": {
+    "message": "Leave this page"
+  },
+  "btn_continue_anyway": {
+    "message": "Continue anyway"
+  },
+  "checking_page": {
+    "message": "Checking this page…"
+  },
+  "page_foot": {
+    "message": "ScamShield never reads what you type into a form"
+  },
+  "check_failed": {
+    "message": "The safety check could not finish"
+  },
+  "checked_mail": {
+    "message": "Protected by ScamShield"
+  },
+  "sig_brand": {
+    "message": "Uses the name $1"
+  },
+  "sig_brand_detail": {
+    "message": "Check who really sent it"
+  },
+  "sig_brand_sender": {
+    "message": "But it was sent from $1"
+  },
+  "sig_pressure": {
+    "message": "Tries to rush you"
+  },
+  "sig_link_one": {
+    "message": "Has an unsafe link"
+  },
+  "sig_link_many": {
+    "message": "Has $1 unsafe links"
+  },
+  "sig_lookalike": {
+    "message": "Looks like $1, but is not"
+  },
+  "sig_borrowed": {
+    "message": "Borrows the name of a known company"
+  },
+  "sig_ip": {
+    "message": "Hides behind a number instead of a name"
+  },
+  "sig_hidden": {
+    "message": "Hides the real address"
+  },
+  "sig_http": {
+    "message": "The connection is not encrypted"
+  },
+  "sig_sign_in": {
+    "message": "Leads straight to a sign-in page"
+  },
+  "why_model": {
+    "message": "Our phishing model is $1% sure"
+  },
+  "why_new_domain": {
+    "message": "The website is only $1 days old"
+  },
+  "why_ending": {
+    "message": "Ends in $1, which scams often use"
+  },
+  "why_letters": {
+    "message": "Swaps letters to look like another name"
+  },
+  "why_subdomains": {
+    "message": "The address is made long on purpose"
+  },
+  "why_reported": {
+    "message": "Reported as dangerous by Google Safe Browsing"
+  },
+  "why_scan_bad": {
+    "message": "urlscan.io calls it dangerous"
+  },
+  "why_scan_doubt": {
+    "message": "urlscan.io has doubts about it"
+  }
 }

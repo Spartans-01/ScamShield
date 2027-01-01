@@ -124,6 +124,11 @@ export class ScamShield {
   private readonly _authToken: string | undefined;
   private readonly _organizationId: string | undefined;
 
+  /** The protection mode this instance was created with. */
+  get mode(): NonNullable<InitOptions["mode"]> {
+    return this._mode;
+  }
+
   constructor(options: ScamShieldOptions = {}) {
     this._mode = options.mode ?? "strict";
     this._onDetection = options.onDetection;

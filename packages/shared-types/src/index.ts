@@ -99,6 +99,34 @@ export const SUPPORTED_TOOLS: SupportedTool[] = [
     domain: "perplexity.ai",
     isSupported: true,
   },
+  {
+    id: "gmail",
+    key: "gmail",
+    displayName: "Gmail",
+    domain: "mail.google.com",
+    isSupported: true,
+  },
+  {
+    id: "outlook",
+    key: "outlook",
+    displayName: "Outlook",
+    domain: "outlook.live.com",
+    isSupported: true,
+  },
+  {
+    id: "outlook-office",
+    key: "outlook",
+    displayName: "Outlook",
+    domain: "outlook.office.com",
+    isSupported: true,
+  },
+  {
+    id: "outlook-office365",
+    key: "outlook",
+    displayName: "Outlook",
+    domain: "outlook.office365.com",
+    isSupported: true,
+  },
 ];
 
 // --- Usage Event ---
@@ -207,6 +235,10 @@ export interface RiskSignal {
   weight: number;
   /** Human-readable explanation shown in the overlay / popup. */
   description: string;
+  /** Categories this signal is about, so an interface can use its own wording. */
+  categories?: DetectionCategory[];
+  /** Number of details found (volume signal only). */
+  count?: number;
 }
 
 /**
@@ -348,6 +380,8 @@ export interface AdapterContext {
 
 export interface SiteAdapter {
   id: string;
+  /** Email sites warn but never block: a bank detail in an email can be intended. */
+  isEmailAdapter?: boolean;
   matches(url: string): boolean;
   findInputElement(): HTMLElement | null;
   findSendButton(): HTMLElement | null;

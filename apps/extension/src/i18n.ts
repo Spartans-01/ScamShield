@@ -17,8 +17,10 @@ export function t(key: string, substitutions?: string | string[]): string {
   const msg = api?.getMessage?.(key, substitutions);
   if (msg) return msg;
 
-  // Fall back to bundled English before exposing the raw key.
-  return enFallback[key] ?? key;
+  // Fall back to bundled English before exposing the raw key, and fill in
+  // $1 to $9 the way the browser does.
+  const values = [substitutions ?? []].flat();
+  return (enFallback[key] ?? key).replace(/\$([1-9])/g, (_, n) => values[Number(n) - 1] ?? "");
 }
 
 /** Replace element textContent based on `data-i18n="key"`. */

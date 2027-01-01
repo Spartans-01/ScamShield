@@ -143,7 +143,7 @@ export function detect(
   }
 
   // Deduplicate by exact position, then resolve structural overlaps
-  const deduped = resolveOverlappingMatches(deduplicateMatches(matches));
+  const deduped = resolveOverlappingMatches(deduplicateMatches(dropPartialPhones(text, matches)));
 
   // Compute categories
   const categories = [...new Set(deduped.map((m) => m.category))];
@@ -167,6 +167,25 @@ export function detect(
     recommendation,
     reasons,
   };
+}
+
+/** 13 to 19 digits in groups of four: the shape of a card number, valid or not. */
+const CARD_SHAPE = /\b(?:\d{4}[\s-]?){3}\d{1,4}(?:[\s-]?\d{1,3})?\b/g;
+
+/**
+ * Removes phone matches that are only a piece of a card-shaped number. Cleaning
+ * such a piece would leave the remaining digits in the text.
+ */
+function dropPartialPhones(text: string, matches: DetectionMatch[]): DetectionMatch[] {
+  if (!matches.some((m) => m.category === "phone")) return matches;
+  const numbers = [...text.matchAll(CARD_SHAPE)].map((m) => [m.index, m.index + m[0].length]);
+  return matches.filter(
+    ({ category, start, end }) =>
+      category !== "phone" ||
+      start === undefined ||
+      end === undefined ||
+      !numbers.some(([from, to]) => start < to && end > from && end - start < to - from),
+  );
 }
 
 function runRule(text: string, rule: DetectionRule): DetectionMatch[] {

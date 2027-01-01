@@ -1,0 +1,9 @@
+/** Files that Vite inlines into the bundle. */
+declare module "*.css?inline" {
+  const css: string;
+  export default css;
+}
+declare module "*.woff2?inline" {
+  const dataUrl: string;
+  export default dataUrl;
+}

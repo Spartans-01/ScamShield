@@ -68,6 +68,7 @@ export function calculateRisk(detection, toolId) {
             signal: "category_criticality",
             weight: maxCatScore,
             description: `Highest-risk data type: ${topCat ?? "unknown"} (${maxCatScore} pts)`,
+            categories: topCat ? [topCat] : [],
         });
         score += maxCatScore;
     }
@@ -79,6 +80,7 @@ export function calculateRisk(detection, toolId) {
             signal: "volume",
             weight: volBonus,
             description: `${matchCount} sensitive items detected (+${volBonus} pts)`,
+            count: matchCount,
         });
         score += volBonus;
     }
@@ -90,6 +92,7 @@ export function calculateRisk(detection, toolId) {
                 signal: "category_correlation",
                 weight: bonus,
                 description: `Combination of ${catA} + ${catB} increases exfiltration risk (+${bonus} pts)`,
+                categories: [catA, catB],
             });
             score += bonus;
         }

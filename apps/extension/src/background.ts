@@ -4,6 +4,7 @@ import { checkURLReputation } from "./intelligence/url-reputation";
 import { classifyActionRisk, fallbackRisk, type RiskAssessment } from "./intelligence/risk-classifier";
 import type { PageContext } from "./context/page-context";
 import type { UserAction } from "./adapters/generic-form";
+import { t } from "./i18n";
 
 const API_BASE_URL = "http://localhost:3000/api/extension";
 
@@ -216,7 +217,7 @@ async function analyzeEmailLink(url: string): Promise<EmailLinkAnalysis> {
     const mlScore = Math.round((ml.risk_score ?? 0) * 100);
     overallScore = Math.max(overallScore, mlScore);
     if (ml.is_phishing || mlScore >= 40) {
-      reasons.push(`ML model (${mlScore}% risk): ${ml.explanation || ml.risk_level}`);
+      reasons.push(t("why_model", [String(mlScore)]));
     }
   }
 
@@ -224,26 +225,26 @@ async function analyzeEmailLink(url: string): Promise<EmailLinkAnalysis> {
   if (domain) {
     if (domain.isVeryNewDomain && domain.ageInDays !== null) {
       overallScore = Math.max(overallScore, 70);
-      reasons.push(`Very new domain: registered only ${domain.ageInDays} days ago`);
+      reasons.push(t("why_new_domain", [String(domain.ageInDays)]));
     } else if (domain.isNewDomain && domain.ageInDays !== null) {
       overallScore = Math.max(overallScore, 40);
-      reasons.push(`New domain: registered ${domain.ageInDays} days ago`);
+      reasons.push(t("why_new_domain", [String(domain.ageInDays)]));
     }
     if (domain.isSuspiciousTLD) {
       overallScore = Math.max(overallScore, 35);
-      reasons.push(`Suspicious TLD: .${hostname.split(".").pop()}`);
+      reasons.push(t("why_ending", [`.${hostname.split(".").pop()}`]));
     }
     if (domain.hasHomoglyphs) {
       overallScore = Math.max(overallScore, 60);
-      reasons.push("Look-alike characters in domain (typosquatting)");
+      reasons.push(t("why_letters"));
     }
     if (domain.hasExcessiveSubdomains) {
       overallScore = Math.max(overallScore, 30);
-      reasons.push("Excessive subdomains — common phishing pattern");
+      reasons.push(t("why_subdomains"));
     }
     if (domain.isIPAddress) {
       overallScore = Math.max(overallScore, 55);
-      reasons.push("Link uses a raw IP address instead of a domain");
+      reasons.push(t("sig_ip"));
     }
   }
 
@@ -251,13 +252,13 @@ async function analyzeEmailLink(url: string): Promise<EmailLinkAnalysis> {
   if (rep) {
     if (rep.isKnownMalicious) {
       overallScore = 100;
-      reasons.unshift(`⚠️ Google Safe Browsing flagged: ${rep.safeBrowsingThreats.join(", ")}`);
+      reasons.unshift(t("why_reported"));
     } else if (rep.urlScanVerdict === "malicious") {
       overallScore = Math.max(overallScore, 90);
-      reasons.push("URLScan.io reports this URL as malicious");
+      reasons.push(t("why_scan_bad"));
     } else if (rep.urlScanVerdict === "suspicious") {
       overallScore = Math.max(overallScore, 55);
-      reasons.push("URLScan.io reports this URL as suspicious");
+      reasons.push(t("why_scan_doubt"));
     }
   }
 
@@ -288,6 +289,8 @@ interface SessionStats {
   detections: number;
   blocked: number;
   overridden: number;
+  /** Sent as cleaned text, without the private details. */
+  cleaned: number;
   date: string; // YYYY-MM-DD — reset on new day
 }
 
@@ -299,41 +302,50 @@ interface RecentDetection {
   riskScore?: number;
   riskLevel?: string;
   matchCount?: number;
+  cleaned?: boolean;
+}
+
+/** The numbers of today. The numbers of another day start again at zero. */
+function statsOfToday(stored: unknown): SessionStats {
+  const stats = stored as SessionStats | undefined;
+  return stats?.date === todayStr() ? { ...freshStats(), ...stats } : freshStats();
 }
 
 async function getStats(): Promise<{ stats: SessionStats; recent: RecentDetection[] }> {
   const raw = await chrome.storage.local.get(["sessionStats", "recentDetections"]);
   return {
-    stats: (raw.sessionStats as SessionStats | undefined) ?? freshStats(),
+    stats: statsOfToday(raw.sessionStats),
     recent: (raw.recentDetections as RecentDetection[] | undefined) ?? [],
   };
 }
 
 function freshStats(): SessionStats {
-  return { detections: 0, blocked: 0, overridden: 0, date: todayStr() };
+  return { detections: 0, blocked: 0, overridden: 0, cleaned: 0, date: todayStr() };
 }
 
 function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  // The day on the clock of the person, not in UTC
+  return new Date().toLocaleDateString("sv-SE");
 }
 
 async function trackIncident(payload: Record<string, unknown>) {
   const raw = await chrome.storage.local.get(["sessionStats", "recentDetections"]);
-  const stored = (raw.sessionStats as SessionStats | undefined) ?? freshStats();
+  const stats = statsOfToday(raw.sessionStats);
   const recentDetections = (raw.recentDetections as RecentDetection[] | undefined) ?? [];
-
-  // Reset on new day
-  const stats: SessionStats = stored.date === todayStr() ? stored : freshStats();
 
   const action = payload.actionTaken as string;
   stats.detections++;
   if (action === "block") stats.blocked++;
-  if (action === "allow_after_warning") stats.overridden++;
+  if (action === "allow_after_warning") {
+    if (payload.cleaned) stats.cleaned++;
+    else stats.overridden++;
+  }
 
   const entry: RecentDetection = {
     categories: (payload.categories as string[]) ?? [],
     toolId: (payload.toolId as string) ?? "unknown",
     actionTaken: action,
+    cleaned: payload.cleaned === true,
     timestamp: (payload.timestamp as string) ?? new Date().toISOString(),
     riskScore: payload.riskScore as number | undefined,
     riskLevel: payload.riskLevel as string | undefined,
@@ -405,9 +417,12 @@ async function sendUsageEvent(payload: Record<string, unknown>) {
   }
 }
 
-async function handleIncident(payload: Record<string, unknown>) {
+async function handleIncident(incident: Record<string, unknown>) {
   // Always track locally for popup stats
-  await trackIncident(payload);
+  await trackIncident(incident);
+
+  // The dashboard knows the action only; "cleaned" is for the popup
+  const { cleaned: _cleaned, ...payload } = incident;
 
   try {
     const raw = await chrome.storage.local.get(["authToken", "organizationId", "userId"]);
@@ -491,7 +506,7 @@ function getDefaultConfig(): ExtensionConfig {
     customPatterns: [],
     settings: {
       storeRedactedPreview: false,
-      enabledTools: ["chatgpt", "claude", "gemini", "perplexity"],
+      enabledTools: ["chatgpt", "claude", "gemini", "perplexity", "gmail", "outlook"],
     },
   };
 }

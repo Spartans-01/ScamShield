@@ -131,6 +131,10 @@ export interface RiskSignal {
     weight: number;
     /** Human-readable explanation shown in the overlay / popup. */
     description: string;
+    /** Categories this signal is about, so an interface can use its own wording. */
+    categories?: DetectionCategory[];
+    /** Number of details found (volume signal only). */
+    count?: number;
 }
 /**
  * Output of the risk-engine's calculateRisk() function.
@@ -258,6 +262,8 @@ export interface AdapterContext {
 }
 export interface SiteAdapter {
     id: string;
+    /** Email sites warn but never block: a bank detail in an email can be intended. */
+    isEmailAdapter?: boolean;
     matches(url: string): boolean;
     findInputElement(): HTMLElement | null;
     findSendButton(): HTMLElement | null;

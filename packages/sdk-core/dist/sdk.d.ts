@@ -75,6 +75,8 @@ export declare class ScamShield {
     private readonly _apiBaseUrl;
     private readonly _authToken;
     private readonly _organizationId;
+    /** The protection mode this instance was created with. */
+    get mode(): NonNullable<InitOptions["mode"]>;
     constructor(options?: ScamShieldOptions);
     /**
      * Fetch organisation config from the API backend and merge it into this

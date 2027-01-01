@@ -4,1159 +4,170 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ScamShield</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-
-      :root {
-        --bg: #0b0b11;
-        --surface: rgba(255, 255, 255, 0.04);
-        --border: rgba(255, 255, 255, 0.07);
-        --text-1: #f3f4f6;
-        --text-2: #9ca3af;
-        --text-3: #4b5563;
-        --blue: #00e676;
-        --indigo: #00c853;
-        --green: #00e676;
-        --green-dim: rgba(0, 230, 118, 0.12);
-        --amber: #f59e0b;
-        --amber-dim: rgba(245, 158, 11, 0.1);
-        --red: #ef4444;
-        --red-dim: rgba(239, 68, 68, 0.12);
-        --scrollbar-thumb: rgba(255, 255, 255, 0.1);
-        --hover-surface: rgba(255, 255, 255, 0.07);
-        --hover-border: rgba(255, 255, 255, 0.13);
-        --focus-bg: rgba(255, 255, 255, 0.06);
-      }
-
-      [data-theme="light"] {
-        --bg: #f1f5f9;
-        --surface: rgba(0, 0, 0, 0.04);
-        --border: rgba(0, 0, 0, 0.09);
-        --text-1: #0f172a;
-        --text-2: #475569;
-        --text-3: #94a3b8;
-        --green-dim: rgba(0, 230, 118, 0.1);
-        --amber-dim: rgba(245, 158, 11, 0.08);
-        --red-dim: rgba(239, 68, 68, 0.08);
-        --scrollbar-thumb: rgba(0, 0, 0, 0.12);
-        --hover-surface: rgba(0, 0, 0, 0.07);
-        --hover-border: rgba(0, 0, 0, 0.13);
-        --focus-bg: rgba(0, 0, 0, 0.04);
-      }
-
-      body {
-        width: 340px;
-        max-height: 600px;
-        font-family: "Space Grotesk", "Inter", "Segoe UI", system-ui, sans-serif;
-        background: var(--bg);
-        color: var(--text-1);
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-      }
-
-      /* ── Top bar ── */
-      .top-bar {
-        height: 2px;
-        background: linear-gradient(90deg, var(--blue) 0%, var(--indigo) 55%, transparent 100%);
-        box-shadow: 0 0 8px rgba(0, 230, 118, 0.6), 0 0 16px rgba(0, 230, 118, 0.3);
-      }
-
-      /* ── Header ── */
-      .header {
-        padding: 14px 16px 0;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        border-bottom: 1px solid var(--border);
-      }
-
-      .logo {
-        width: 34px;
-        height: 34px;
-        background: linear-gradient(140deg, var(--blue), var(--indigo));
-        border-radius: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 4px 16px rgba(0, 230, 118, 0.45);
-        flex-shrink: 0;
-        margin-bottom: 12px;
-      }
-
-      .logo svg {
-        width: 18px;
-        height: 18px;
-        color: #fff;
-      }
-
-      .header-text {
-        flex: 1;
-        min-width: 0;
-        margin-bottom: 12px;
-      }
-
-      .header-title {
-        font-size: 13.5px;
-        font-weight: 700;
-        color: var(--text-1);
-        letter-spacing: -0.01em;
-      }
-
-      .header-sub {
-        font-size: 9.5px;
-        color: var(--text-3);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        font-weight: 600;
-        margin-top: 1px;
-      }
-
-      /* ── Tab bar ── */
-      .tab-bar {
-        display: flex;
-        border-top: 1px solid var(--border);
-      }
-
-      .tab-btn {
-        flex: 1;
-        padding: 9px 12px;
-        background: none;
-        border: none;
-        cursor: pointer;
-        font-family: inherit;
-        font-size: 11.5px;
-        font-weight: 600;
-        color: var(--text-3);
-        letter-spacing: 0.02em;
-        transition: color 0.15s;
-        position: relative;
-      }
-
-      .tab-btn:hover {
-        color: var(--text-2);
-      }
-
-      .tab-btn.is-active {
-        color: #00e676;
-      }
-
-      .tab-btn.is-active::after {
-        content: "";
-        position: absolute;
-        bottom: 0;
-        left: 12px;
-        right: 12px;
-        height: 2px;
-        background: linear-gradient(90deg, var(--blue), var(--indigo));
-        border-radius: 2px 2px 0 0;
-      }
-
-      /* ── Tab panels ── */
-      .tab-panel {
-        display: none;
-      }
-      .tab-panel.is-active {
-        display: block;
-      }
-
-      /* ── Scrollable content ── */
-      .content {
-        padding: 13px 16px;
-        flex: 1;
-        overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--scrollbar-thumb) transparent;
-      }
-
-      .content::-webkit-scrollbar {
-        width: 3px;
-      }
-      .content::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      .content::-webkit-scrollbar-thumb {
-        background: var(--scrollbar-thumb);
-        border-radius: 3px;
-      }
-
-      /* ── Status card ── */
-      .status-card {
-        border-radius: 11px;
-        padding: 11px 13px;
-        margin-bottom: 13px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        border: 1px solid transparent;
-      }
-
-      .status-card--active {
-        background: var(--green-dim);
-        border-color: rgba(0, 230, 118, 0.2);
-      }
-      .status-card--inactive {
-        background: var(--amber-dim);
-        border-color: rgba(245, 158, 11, 0.2);
-      }
-
-      .ping-wrap {
-        position: relative;
-        flex-shrink: 0;
-      }
-
-      .ping-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-      }
-      .ping-dot--active {
-        background: var(--green);
-      }
-      .ping-dot--inactive {
-        background: var(--amber);
-      }
-
-      .ping-ring {
-        position: absolute;
-        inset: -3px;
-        border-radius: 50%;
-        animation: ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
-      }
-
-      .ping-ring--active {
-        background: rgba(0, 230, 118, 0.35);
-      }
-      .ping-ring--inactive {
-        background: rgba(245, 158, 11, 0.3);
-      }
-
-      @keyframes ping {
-        75%,
-        100% {
-          transform: scale(2.2);
-          opacity: 0;
-        }
-      }
-
-      .status-text {
-        font-size: 12.5px;
-        font-weight: 600;
-      }
-      .status-text--active {
-        color: #34d399;
-      }
-      .status-text--inactive {
-        color: #fbb040;
-      }
-
-      /* ── Section header ── */
-      .section {
-        margin-bottom: 13px;
-      }
-
-      .section-label {
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 0.11em;
-        text-transform: uppercase;
-        color: var(--text-3);
-        margin-bottom: 7px;
-      }
-
-      /* ── Stats grid ── */
-      .stats-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 8px;
-      }
-
-      .stat-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 11px 10px 10px;
-        text-align: center;
-      }
-
-      .stat-number {
-        font-size: 22px;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: 1;
-        margin-bottom: 4px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .stat-number--total {
-        color: var(--blue);
-      }
-      .stat-number--blocked {
-        color: var(--red);
-      }
-      .stat-number--override {
-        color: var(--amber);
-      }
-
-      .stat-label {
-        font-size: 9.5px;
-        color: var(--text-3);
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-      }
-
-      /* ── Info card ── */
-      .info-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        overflow: hidden;
-      }
-
-      .info-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 9px 13px;
-        font-size: 12.5px;
-      }
-
-      .info-row + .info-row {
-        border-top: 1px solid var(--border);
-      }
-
-      .info-label {
-        color: var(--text-2);
-        font-weight: 500;
-      }
-
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 9px;
-        border-radius: 999px;
-      }
-
-      .badge--active {
-        background: var(--green-dim);
-        color: #34d399;
-        border: 1px solid rgba(0, 230, 118, 0.2);
-      }
-
-      .badge--na {
-        background: var(--surface);
-        color: var(--text-3);
-        border: 1px solid var(--border);
-      }
-
-      /* ── Activity feed ── */
-      .activity-list {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        overflow: hidden;
-      }
-
-      .activity-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 9px 13px;
-      }
-
-      .activity-item + .activity-item {
-        border-top: 1px solid var(--border);
-      }
-
-      .activity-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        margin-top: 4px;
-      }
-
-      .activity-dot--block {
-        background: var(--red);
-      }
-      .activity-dot--warn {
-        background: var(--amber);
-      }
-      .activity-dot--override {
-        background: var(--amber);
-        opacity: 0.5;
-      }
-
-      .activity-body {
-        flex: 1;
-        min-width: 0;
-      }
-
-      .activity-cats {
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text-1);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .activity-meta {
-        font-size: 10.5px;
-        color: var(--text-3);
-        margin-top: 1px;
-        display: flex;
-        gap: 5px;
-        align-items: center;
-      }
-
-      .activity-action {
-        font-size: 10px;
-        font-weight: 700;
-        padding: 1px 6px;
-        border-radius: 4px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-      }
-
-      .activity-action--block {
-        background: var(--red-dim);
-        color: #f87171;
-      }
-      .activity-action--warn {
-        background: var(--amber-dim);
-        color: #fbb040;
-      }
-      .activity-action--override {
-        background: var(--amber-dim);
-        color: #fbb040;
-        opacity: 0.7;
-      }
-
-      /* ── Empty state ── */
-      .empty-state {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 18px;
-        text-align: center;
-      }
-
-      .empty-state-icon {
-        width: 32px;
-        height: 32px;
-        margin: 0 auto 8px;
-        color: #1f2937;
-      }
-
-      .empty-state-text {
-        font-size: 12px;
-        color: var(--text-3);
-        line-height: 1.5;
-      }
-
-      /* ── Connect form ── */
-      .connect-field {
-        width: 100%;
-        padding: 9px 12px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        font-size: 12.5px;
-        color: var(--text-1);
-        margin-bottom: 8px;
-        outline: none;
-        font-family: inherit;
-        transition:
-          border-color 0.15s,
-          background 0.15s;
-      }
-
-      .connect-field::placeholder {
-        color: var(--text-3);
-      }
-
-      .connect-field:focus {
-        border-color: rgba(0, 230, 118, 0.5);
-        background: var(--focus-bg);
-      }
-
-      .connect-btn {
-        width: 100%;
-        padding: 10px;
-        background: linear-gradient(140deg, var(--blue), var(--indigo));
-        color: #fff;
-        border: none;
-        border-radius: 9px;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        letter-spacing: 0.02em;
-        box-shadow: 0 4px 16px rgba(0, 230, 118, 0.4);
-        transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-        font-family: inherit;
-      }
-
-      .connect-btn:hover {
-        box-shadow: 0 6px 22px rgba(0, 230, 118, 0.55);
-        transform: translateY(-1px);
-      }
-
-      .connect-btn:active {
-        transform: scale(0.97);
-      }
-
-      /* ── Dashboard link ── */
-      .dashboard-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        width: 100%;
-        padding: 10px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 9px;
-        font-size: 12.5px;
-        font-weight: 600;
-        color: var(--text-2);
-        cursor: pointer;
-        font-family: inherit;
-        transition: all 0.15s;
-      }
-
-      .dashboard-btn:hover {
-        background: var(--hover-surface);
-        color: var(--text-1);
-        border-color: var(--hover-border);
-      }
-
-      .dashboard-btn svg {
-        width: 14px;
-        height: 14px;
-      }
-
-      /* ── Prompt Library ── */
-      .prompt-section-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 7px;
-      }
-
-      .prompt-add-btn {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        background: rgba(0, 230, 118, 0.1);
-        color: #00e676;
-        border: 1px solid rgba(0, 230, 118, 0.2);
-        border-radius: 6px;
-        padding: 3px 9px;
-        font-size: 10.5px;
-        font-weight: 700;
-        cursor: pointer;
-        font-family: inherit;
-        transition: all 0.15s;
-      }
-
-      .prompt-add-btn:hover {
-        background: rgba(0, 230, 118, 0.18);
-        border-color: rgba(0, 230, 118, 0.35);
-      }
-
-      .prompt-list {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .prompt-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 10px 12px;
-        transition: border-color 0.15s;
-      }
-
-      .prompt-card:hover {
-        border-color: var(--hover-border);
-      }
-
-      .prompt-card-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 5px;
-      }
-
-      .prompt-title {
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--text-1);
-        flex: 1;
-        min-width: 0;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .prompt-preview {
-        font-size: 11px;
-        color: var(--text-3);
-        line-height: 1.5;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        margin-bottom: 8px;
-      }
-
-      .prompt-actions {
-        display: flex;
-        gap: 5px;
-      }
-
-      .prompt-use-btn {
-        flex: 1;
-        padding: 5px 10px;
-        background: rgba(0, 230, 118, 0.1);
-        color: #00e676;
-        border: 1px solid rgba(0, 230, 118, 0.2);
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        font-family: inherit;
-        transition: all 0.15s;
-      }
-
-      .prompt-use-btn:hover {
-        background: rgba(0, 230, 118, 0.2);
-        color: #69f0ae;
-      }
-
-      .prompt-delete-btn {
-        padding: 5px 8px;
-        background: transparent;
-        color: var(--text-3);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        font-size: 11px;
-        cursor: pointer;
-        font-family: inherit;
-        transition: all 0.15s;
-      }
-
-      .prompt-delete-btn:hover {
-        background: var(--red-dim);
-        color: #f87171;
-        border-color: rgba(239, 68, 68, 0.25);
-      }
-
-      .prompt-company-badge {
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--text-3);
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        padding: 1px 5px;
-        flex-shrink: 0;
-      }
-
-      /* ── Add/Edit prompt form ── */
-      .prompt-form {
-        background: rgba(0, 230, 118, 0.05);
-        border: 1px solid rgba(0, 230, 118, 0.15);
-        border-radius: 10px;
-        padding: 12px;
-        margin-bottom: 10px;
-      }
-
-      .prompt-form-title {
-        font-size: 11px;
-        font-weight: 700;
-        color: #00e676;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        margin-bottom: 10px;
-      }
-
-      .prompt-field {
-        width: 100%;
-        padding: 8px 11px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid var(--border);
-        border-radius: 7px;
-        font-size: 12px;
-        color: var(--text-1);
-        font-family: inherit;
-        outline: none;
-        transition: border-color 0.15s;
-        margin-bottom: 7px;
-      }
-
-      .prompt-field::placeholder {
-        color: var(--text-3);
-      }
-
-      .prompt-field:focus {
-        border-color: rgba(0, 230, 118, 0.4);
-        background: var(--focus-bg);
-      }
-
-      textarea.prompt-field {
-        resize: vertical;
-        min-height: 70px;
-        line-height: 1.5;
-      }
-
-      .prompt-form-actions {
-        display: flex;
-        gap: 6px;
-      }
-
-      .prompt-save-btn {
-        flex: 1;
-        padding: 7px;
-        background: linear-gradient(140deg, var(--blue), var(--indigo));
-        color: #fff;
-        border: none;
-        border-radius: 7px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        font-family: inherit;
-      }
-
-      .prompt-cancel-btn {
-        padding: 7px 14px;
-        background: var(--surface);
-        color: var(--text-3);
-        border: 1px solid var(--border);
-        border-radius: 7px;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        font-family: inherit;
-      }
-
-      /* ── Theme toggle button ── */
-      .theme-toggle {
-        flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-3);
-        transition: all 0.15s;
-        margin-bottom: 12px;
-      }
-
-      .theme-toggle:hover {
-        background: var(--hover-surface);
-        color: var(--text-2);
-        border-color: var(--hover-border);
-      }
-
-      .theme-toggle svg {
-        width: 14px;
-        height: 14px;
-        pointer-events: none;
-      }
-
-      /* Show sun icon in dark mode, moon icon in light mode */
-      .theme-icon-moon {
-        display: none;
-      }
-      .theme-icon-sun {
-        display: block;
-      }
-      [data-theme="light"] .theme-icon-moon {
-        display: block;
-      }
-      [data-theme="light"] .theme-icon-sun {
-        display: none;
-      }
-
-      /* ── Light-mode overrides for elements using hardcoded dark values ── */
-      [data-theme="light"] .tab-btn {
-        color: var(--text-3);
-      }
-      [data-theme="light"] .tab-btn.is-active {
-        color: #00a040;
-      }
-      [data-theme="light"] .empty-state-icon {
-        color: var(--border);
-      }
-      [data-theme="light"] .prompt-form {
-        background: rgba(0, 230, 118, 0.06);
-        border-color: rgba(0, 230, 118, 0.2);
-      }
-      [data-theme="light"] .prompt-field {
-        background: rgba(0, 0, 0, 0.03);
-      }
-      [data-theme="light"] .status-text--active {
-        color: #059669;
-      }
-      [data-theme="light"] .status-text--inactive {
-        color: #d97706;
-      }
-      [data-theme="light"] .activity-action--block {
-        color: #dc2626;
-      }
-      [data-theme="light"] .activity-action--warn {
-        color: #d97706;
-      }
-      [data-theme="light"] .activity-action--override {
-        color: #d97706;
-      }
-
-      /* ── Empty state for prompts ── */
-      .prompt-empty {
-        padding: 16px;
-        text-align: center;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        font-size: 11.5px;
-        color: var(--text-3);
-        line-height: 1.5;
-      }
-
-      /* ── Footer ── */
-      .footer {
-        padding: 10px 16px;
-        border-top: 1px solid var(--border);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-
-      .footer span {
-        font-size: 10px;
-        color: var(--text-3);
-        font-weight: 500;
-        letter-spacing: 0.03em;
-      }
-
-      .footer-shield {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 10px;
-        color: var(--text-3);
-        font-weight: 500;
-      }
-
-      .footer-shield svg {
-        width: 11px;
-        height: 11px;
-        opacity: 0.5;
-      }
-
-      /* Risk score badge in activity items */
-      .activity-risk {
-        display: inline-flex;
-        align-items: center;
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        padding: 1px 5px;
-        border-radius: 4px;
-        background: rgba(0, 230, 118, 0.12);
-        color: #00c853;
-        margin-right: 2px;
-      }
-      .activity-risk--critical { background: rgba(239,68,68,0.12); color: #ef4444; }
-      .activity-risk--high     { background: rgba(249,115,22,0.12); color: #f97316; }
-      .activity-risk--medium   { background: rgba(234,179,8,0.12);  color: #ca8a04; }
-      .activity-risk--low      { background: rgba(34,197,94,0.12);  color: #16a34a; }
-    </style>
     <script type="module" crossorigin src="/popup.js"></script>
+    <link rel="modulepreload" crossorigin href="/chunks/i18n.js">
+    <link rel="stylesheet" crossorigin href="/assets/popup.css">
   </head>
   <body>
-    <div class="top-bar"></div>
-
-    <div class="header">
-      <div class="logo">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        </svg>
-      </div>
-      <div class="header-text">
-        <div class="header-title">ScamShield</div>
-        <div class="header-sub" data-i18n="header_subtitle">Data Protection</div>
-      </div>
+    <header class="top">
+      <span class="logo" data-guard="22"></span>
+      <strong>ScamShield</strong>
       <button
-        class="theme-toggle"
+        class="icon-btn"
         id="themeToggle"
         data-i18n-title="theme_toggle_title"
         title="Switch theme"
         aria-label="Switch theme"
-      >
-        <!-- Sun: visible in dark mode → click to switch to light -->
-        <svg
-          class="theme-icon-sun"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="12" r="4" />
-          <line x1="12" y1="2" x2="12" y2="4" />
-          <line x1="12" y1="20" x2="12" y2="22" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="2" y1="12" x2="4" y2="12" />
-          <line x1="20" y1="12" x2="22" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-        </svg>
-        <!-- Moon: visible in light mode → click to switch to dark -->
-        <svg
-          class="theme-icon-moon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      </button>
-    </div>
+      ></button>
+    </header>
 
-    <!-- Tab bar -->
-    <div class="tab-bar">
-      <button class="tab-btn is-active" id="tabActivityBtn" data-i18n="tab_activity">
-        Activity
-      </button>
-      <button class="tab-btn" id="tabPromptsBtn" data-i18n="tab_prompts">Prompt Library</button>
-    </div>
+    <section class="hero" id="hero" data-state="ready">
+      <div class="hero-guard" data-guard="36"></div>
+      <h1 id="heroTitle"></h1>
+      <p id="heroText"></p>
+      <div class="sites" id="sites"></div>
+    </section>
 
-    <div class="content">
-      <!-- ── Activity tab ── -->
-      <div class="tab-panel is-active" id="tabActivity">
-        <!-- Status -->
-        <div id="statusCard" class="status-card status-card--inactive">
-          <div class="ping-wrap">
-            <div id="pingDot" class="ping-dot ping-dot--inactive"></div>
-            <div id="pingRing" class="ping-ring ping-ring--inactive"></div>
+    <nav class="tabs" role="tablist">
+      <button
+        role="tab"
+        id="tabActivityBtn"
+        aria-controls="tabActivity"
+        aria-selected="true"
+        data-i18n="tab_activity"
+      ></button>
+      <button
+        role="tab"
+        id="tabPromptsBtn"
+        aria-controls="tabPrompts"
+        aria-selected="false"
+        data-i18n="tab_prompts"
+      ></button>
+    </nav>
+
+    <main>
+      <div class="panel" id="tabActivity" role="tabpanel">
+        <section class="today" id="today">
+          <div class="today-head">
+            <h2 data-i18n="section_today"></h2>
+            <span
+              ><b id="statCaught">0</b> <span data-i18n="stat_caught"></span
+            ></span>
           </div>
-          <span
-            id="statusText"
-            class="status-text status-text--inactive"
-            data-i18n="status_checking"
-            >Checking…</span
-          >
+          <div class="split" id="split"></div>
+          <ul class="figures">
+            <li data-kind="stopped">
+              <b id="statStopped">0</b><span data-i18n="stat_stopped"></span>
+            </li>
+            <li data-kind="cleaned">
+              <b id="statCleaned">0</b><span data-i18n="stat_cleaned"></span>
+            </li>
+            <li data-kind="sent">
+              <b id="statSent">0</b><span data-i18n="stat_sent"></span>
+            </li>
+          </ul>
+        </section>
+
+        <section id="recent">
+          <h2 data-i18n="section_recent"></h2>
+          <ul class="recent" id="recentList"></ul>
+        </section>
+
+        <div class="empty" id="empty" hidden>
+          <b data-i18n="empty_title"></b>
+          <p data-i18n="empty_text"></p>
         </div>
 
-        <!-- Session stats -->
-        <div class="section">
-          <div class="section-label" data-i18n="section_today">Today's Activity</div>
-          <div class="stats-grid">
-            <div class="stat-card">
-              <div class="stat-number stat-number--total" id="statTotal">0</div>
-              <div class="stat-label" data-i18n="stat_detected">Detected</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-number stat-number--blocked" id="statBlocked">0</div>
-              <div class="stat-label" data-i18n="stat_blocked">Blocked</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-number stat-number--override" id="statOverride">0</div>
-              <div class="stat-label" data-i18n="stat_override">Override</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Current page -->
-        <div class="section">
-          <div class="section-label" data-i18n="section_current_page">Current Page</div>
-          <div class="info-card">
-            <div class="info-row">
-              <span class="info-label" data-i18n="info_ai_tool">AI Tool</span>
-              <span
-                id="currentTool"
-                style="font-size: 12.5px; font-weight: 600; color: var(--text-1)"
-                >—</span
-              >
-            </div>
-            <div class="info-row">
-              <span class="info-label" data-i18n="info_protection">Protection</span>
-              <span id="protectionBadge" class="badge badge--na" data-i18n="badge_na">N/A</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Recent detections -->
-        <div class="section" id="activitySection">
-          <div class="section-label" data-i18n="section_recent">Recent Detections</div>
-          <div id="activityList"></div>
-        </div>
-
-        <!-- Connect form (when not authenticated) -->
-        <div id="connectSection" class="section" style="display: none">
-          <div class="section-label" data-i18n="section_connect">
-            Optional: Connect enterprise dashboard
-          </div>
-          <input
-            class="connect-field"
-            type="text"
-            id="serverUrl"
-            data-i18n-placeholder="input_url_placeholder"
-            placeholder="Dashboard URL (e.g. http://localhost:3000)"
-          />
-          <input
-            class="connect-field"
-            type="password"
-            id="tokenInput"
-            data-i18n-placeholder="input_token_placeholder"
-            placeholder="Auth Token"
-          />
-          <button class="connect-btn" id="connectBtn" data-i18n="btn_connect">Connect</button>
-          <div
-            style="font-size: 11px; color: var(--text-3); margin-top: 6px; line-height: 1.4"
-            data-i18n="connect_standalone_hint"
-          >
-            Not required in standalone mode — the extension works without a dashboard.
-          </div>
-        </div>
-
-        <!-- Dashboard link (when authenticated) -->
-        <div id="dashboardSection" class="section" style="display: none">
-          <button class="dashboard-btn" id="dashboardBtn">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-            </svg>
-            <span data-i18n="btn_open_dashboard">Open Dashboard</span>
-          </button>
-        </div>
+        <details class="company" id="company">
+          <summary>
+            <span data-icon="grid"></span>
+            <span data-i18n="section_connect"></span>
+            <em id="companyState"></em>
+            <span class="chevron" data-icon="chevron"></span>
+          </summary>
+          <form id="connectForm">
+            <p data-i18n="connect_hint"></p>
+            <input
+              type="url"
+              id="serverUrl"
+              data-i18n-placeholder="input_url_placeholder"
+            />
+            <input
+              type="password"
+              id="tokenInput"
+              autocomplete="off"
+              data-i18n-placeholder="input_token_placeholder"
+            />
+            <button class="btn" data-i18n="btn_connect"></button>
+          </form>
+          <button
+            class="btn"
+            id="dashboardBtn"
+            data-i18n="btn_open_dashboard"
+            hidden
+          ></button>
+        </details>
       </div>
-      <!-- /tabActivity -->
 
-      <!-- ── Prompts tab ── -->
-      <div class="tab-panel" id="tabPrompts">
-        <!-- Company prompts -->
-        <div class="section" id="companyPromptsSection">
-          <div class="section-label" data-i18n="section_company_library">Company Library</div>
-          <div id="companyPromptsList"></div>
-        </div>
+      <div class="panel" id="tabPrompts" role="tabpanel" hidden>
+        <section id="companyPromptsSection" hidden>
+          <h2 data-i18n="section_company_library"></h2>
+          <ul class="prompts" id="companyPromptsList"></ul>
+        </section>
 
-        <!-- Personal prompts -->
-        <div class="section">
-          <div class="prompt-section-header">
-            <div class="section-label" style="margin-bottom: 0" data-i18n="section_my_prompts">
-              My Prompts
-            </div>
-            <button class="prompt-add-btn" id="addPromptBtn">
-              <svg
-                width="10"
-                height="10"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              <span data-i18n="btn_new">New</span>
+        <section>
+          <div class="row">
+            <h2 data-i18n="section_my_prompts"></h2>
+            <button class="link-btn" id="addPromptBtn">
+              <span data-icon="plus"></span><span data-i18n="btn_new"></span>
             </button>
           </div>
 
-          <!-- Inline add/edit form (hidden by default) -->
-          <div class="prompt-form" id="promptForm" style="display: none">
-            <div class="prompt-form-title" id="promptFormTitle" data-i18n="prompt_form_new">
-              New Prompt
-            </div>
+          <form class="prompt-form" id="promptForm" hidden>
+            <b id="promptFormTitle"></b>
             <input
-              class="prompt-field"
               type="text"
               id="promptTitleInput"
+              required
               data-i18n-placeholder="prompt_title_placeholder"
-              placeholder="Title (e.g. 'Code Review Checklist')"
             />
             <textarea
-              class="prompt-field"
               id="promptContentInput"
-              data-i18n-placeholder="prompt_content_placeholder"
-              placeholder="Prompt text…"
               rows="4"
+              required
+              data-i18n-placeholder="prompt_content_placeholder"
             ></textarea>
-            <div class="prompt-form-actions">
-              <button class="prompt-save-btn" id="promptSaveBtn" data-i18n="btn_save">Save</button>
-              <button class="prompt-cancel-btn" id="promptCancelBtn" data-i18n="btn_cancel">
-                Cancel
-              </button>
+            <div class="row">
+              <button
+                type="button"
+                class="btn btn--quiet"
+                id="promptCancelBtn"
+                data-i18n="btn_cancel"
+              ></button>
+              <button class="btn btn--main" data-i18n="btn_save"></button>
             </div>
+          </form>
+
+          <ul class="prompts" id="personalPromptsList"></ul>
+          <div class="empty" id="promptsEmpty" hidden>
+            <b data-i18n="prompts_empty_title"></b>
+            <p data-i18n="prompts_empty_text"></p>
           </div>
-
-          <div id="personalPromptsList"></div>
-        </div>
+          <p
+            class="note"
+            id="insertNote"
+            role="status"
+            hidden
+            data-i18n="insert_failed"
+          ></p>
+        </section>
       </div>
-      <!-- /tabPrompts -->
-    </div>
+    </main>
 
-    <div class="footer">
+    <footer>
+      <span data-icon="lock"></span><span data-i18n="checked_here"></span>
       <span id="versionLabel"></span>
-      <div class="footer-shield">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        </svg>
-        <span data-i18n="footer_tagline">Privacy-first AI Governance</span>
-      </div>
-    </div>
-
+    </footer>
+
   </body>
 </html>

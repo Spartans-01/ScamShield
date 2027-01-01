@@ -61,7 +61,7 @@ export function protectForm(
       e.preventDefault();
       e.stopImmediatePropagation();
       options.onBlocked?.(result);
-    } else if (!result.isSafe) {
+    } else if (!result.isSafe && sdk.mode !== "monitor") {
       options.onWarning?.(result);
     }
   };

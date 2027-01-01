@@ -286,6 +286,22 @@ describe("ScamShield.protectForm()", () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
+  it("stays silent in monitor mode and only calls onDetection", () => {
+    const onDetection = vi.fn();
+    const onBlocked = vi.fn();
+    const onWarning = vi.fn();
+    const monitor = new ScamShield({ mode: "monitor", onDetection });
+    monitor.protectForm(form, { onBlocked, onWarning });
+
+    const event = new SubmitEvent("submit", { bubbles: true, cancelable: true });
+    form.dispatchEvent(event);
+
+    expect(onDetection).toHaveBeenCalledOnce();
+    expect(onBlocked).not.toHaveBeenCalled();
+    expect(onWarning).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it("auto-collects form labels for AI context", () => {
     const label = document.createElement("label");
     label.textContent = "Enter your password";

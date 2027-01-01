@@ -1,0 +1,72 @@
+/* Shared by the popup (:root) and the dialogs on a page (:host). */
+:root,
+:host {
+  --font:
+    "ScamShield Sans", "Segoe UI Variable Text", -apple-system, "Segoe UI",
+    system-ui, sans-serif;
+  --mono:
+    "ScamShield Mono", ui-monospace, "Cascadia Mono", "SF Mono", Consolas,
+    monospace;
+
+  --bg: #0b0e0d;
+  --card: #121615;
+  --raise: #1a201e;
+  --raise-2: #232a28;
+  /* The chosen tab, lifted above its row */
+  --pill: #2c3532;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.15);
+  --ink: #f1f5f3;
+  --ink-2: #a7b2ad;
+  --ink-3: #7f8b86;
+
+  --green: #3ddc84;
+  --green-solid: #34d17b;
+  --green-solid-hover: #4be08f;
+  --on-green: #04170c;
+  --green-soft: rgba(61, 220, 132, 0.13);
+
+  --red: #ff6b66;
+  --red-solid: #f0524d;
+  --red-soft: rgba(255, 107, 102, 0.14);
+
+  --amber: #f7b84b;
+  --amber-solid: #f3a926;
+  --amber-soft: rgba(247, 184, 75, 0.14);
+
+  --shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 32px 80px -16px rgba(0, 0, 0, 0.75);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-theme="light"],
+:host([data-theme="light"]) {
+  --bg: #f4f7f5;
+  --card: #ffffff;
+  --raise: #f3f6f4;
+  --raise-2: #e8edea;
+  --pill: #ffffff;
+  --line: rgba(13, 32, 23, 0.1);
+  --line-2: rgba(13, 32, 23, 0.18);
+  --ink: #0e1512;
+  --ink-2: #51605a;
+  --ink-3: #6b7a73;
+
+  --green: #0a7f45;
+  --green-solid: #0c8a4b;
+  --green-solid-hover: #0a7a42;
+  --on-green: #ffffff;
+  --green-soft: rgba(12, 138, 75, 0.1);
+
+  --red: #c93430;
+  --red-solid: #dc423d;
+  --red-soft: rgba(220, 66, 61, 0.09);
+
+  --amber: #96600a;
+  --amber-solid: #e59b18;
+  --amber-soft: rgba(229, 155, 24, 0.13);
+
+  --shadow:
+    0 0 0 1px rgba(13, 32, 23, 0.05), 0 32px 80px -20px rgba(13, 32, 23, 0.4);
+}

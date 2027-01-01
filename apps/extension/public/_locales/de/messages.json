@@ -1,190 +1,515 @@
 {
-  "ext_name": { "message": "ScamShield" },
+  "ext_name": {
+    "message": "ScamShield"
+  },
   "ext_description": {
-    "message": "Erkennt und verhindert die Übertragung sensibler Daten an externe KI-Tools"
+    "message": "Stoppt private Daten und Betrug, bevor etwas deinen Browser verlässt"
   },
-
-  "header_subtitle": { "message": "Datenschutz" },
-  "theme_toggle_title": { "message": "Design wechseln" },
-  "tab_activity": { "message": "Aktivität" },
-  "tab_prompts": { "message": "Prompt-Bibliothek" },
-
-  "status_checking": { "message": "Prüfe…" },
-  "status_connected": { "message": "Verbunden & Geschützt" },
-  "status_disconnected": { "message": "Nicht verbunden — Standard-Einstellungen" },
-
-  "badge_active": { "message": "Aktiv" },
-  "badge_na": { "message": "N/A" },
-  "badge_company": { "message": "Unternehmen" },
-
-  "section_today": { "message": "Heutige Aktivität" },
-  "stat_detected": { "message": "Erkannt" },
-  "stat_blocked": { "message": "Blockiert" },
-  "stat_override": { "message": "Override" },
-
-  "section_current_page": { "message": "Aktuelle Seite" },
-  "info_ai_tool": { "message": "KI-Tool" },
-  "info_protection": { "message": "Schutz" },
-  "current_tool_none": { "message": "Kein KI-Tool" },
-
-  "section_recent": { "message": "Letzte Erkennungen" },
-  "empty_no_detections": { "message": "Noch keine Erkennungen." },
-  "empty_session_clean": { "message": "Deine Sitzung ist sauber." },
-
-  "action_blocked": { "message": "Blockiert" },
-  "action_override": { "message": "Override" },
-  "action_warning": { "message": "Warnung" },
-
-  "section_connect": { "message": "Optional: Enterprise-Dashboard verbinden" },
-  "input_url_placeholder": { "message": "Dashboard URL (z. B. http://localhost:3000)" },
-  "input_token_placeholder": { "message": "Auth Token" },
-  "btn_connect": { "message": "Verbinden" },
-  "connect_standalone_hint": {
-    "message": "Nicht nötig im Standalone-Modus — die Extension funktioniert ohne Dashboard."
+  "theme_toggle_title": {
+    "message": "Design wechseln"
   },
-  "btn_open_dashboard": { "message": "Dashboard öffnen" },
-
-  "section_company_library": { "message": "Unternehmens-Bibliothek" },
-  "section_my_prompts": { "message": "Meine Prompts" },
-  "btn_new": { "message": "Neu" },
-  "prompt_form_new": { "message": "Neuer Prompt" },
-  "prompt_form_edit": { "message": "Prompt bearbeiten" },
-  "prompt_title_placeholder": { "message": "Titel (z. B. 'Code Review Checkliste')" },
-  "prompt_content_placeholder": { "message": "Prompt-Text…" },
-  "btn_save": { "message": "Speichern" },
-  "btn_cancel": { "message": "Abbrechen" },
-  "btn_use": { "message": "Verwenden" },
-  "btn_edit_title": { "message": "Bearbeiten" },
-  "btn_delete_title": { "message": "Löschen" },
-  "prompts_empty_line1": { "message": "Noch keine eigenen Prompts gespeichert." },
-  "prompts_empty_line2": {
-    "message": "Klicke auf <strong>Neu</strong>, um deinen ersten Prompt anzulegen."
+  "tab_activity": {
+    "message": "Aktivität"
   },
-
-  "footer_tagline": { "message": "Privacy-first KI-Governance" },
-
-  "category_email": { "message": "E-Mail-Adresse" },
-  "category_phone": { "message": "Telefonnummer" },
-  "category_iban": { "message": "IBAN" },
-  "category_swift_bic": { "message": "SWIFT/BIC-Code" },
-  "category_credit_card": { "message": "Kreditkarte" },
-  "category_address": { "message": "Postanschrift" },
-  "category_customer_id": { "message": "Kunden- / Bestell-ID" },
-  "category_employee_id": { "message": "Mitarbeiter-ID" },
-  "category_secret": { "message": "Secret / API-Schlüssel" },
-  "category_hr_data": { "message": "HR-Daten" },
-  "category_custom_keyword": { "message": "Gesperrtes Schlüsselwort" },
-
-  "category_email_risk": {
-    "message": "E-Mail-Adressen sind personenbezogene Daten gemäß DSGVO Art. 4 und dürfen ohne Rechtsgrundlage nicht an externe KI-Dienste übermittelt werden."
+  "tab_prompts": {
+    "message": "Prompts"
+  },
+  "hero_on": {
+    "message": "$1 ist geschützt"
+  },
+  "hero_on_sub_chat": {
+    "message": "Jede Nachricht wird vor dem Senden geprüft."
+  },
+  "hero_on_sub_mail": {
+    "message": "E-Mails und Links werden beim Öffnen geprüft."
+  },
+  "hero_ready": {
+    "message": "Bereit, dich zu schützen"
+  },
+  "hero_ready_sub": {
+    "message": "Startet von selbst auf diesen Seiten:"
+  },
+  "section_today": {
+    "message": "Heute"
+  },
+  "stat_caught": {
+    "message": "erkannt"
+  },
+  "stat_stopped": {
+    "message": "Gestoppt"
+  },
+  "stat_cleaned": {
+    "message": "Bereinigt"
+  },
+  "stat_sent": {
+    "message": "Trotzdem gesendet"
+  },
+  "section_recent": {
+    "message": "Zuletzt"
+  },
+  "empty_title": {
+    "message": "Noch nichts erkannt"
+  },
+  "empty_text": {
+    "message": "Private Daten, die du fast geteilt hättest, erscheinen hier."
+  },
+  "more_kinds": {
+    "message": "+$1 weitere"
+  },
+  "time_now": {
+    "message": "jetzt"
+  },
+  "section_connect": {
+    "message": "Firmen-Dashboard"
+  },
+  "connect_hint": {
+    "message": "Optional. Ergänzt die Regeln deiner Firma."
+  },
+  "connect_on": {
+    "message": "Verbunden"
+  },
+  "input_url_placeholder": {
+    "message": "Dashboard-Adresse"
+  },
+  "input_token_placeholder": {
+    "message": "Zugangs-Token"
+  },
+  "btn_connect": {
+    "message": "Verbinden"
+  },
+  "btn_open_dashboard": {
+    "message": "Dashboard öffnen"
+  },
+  "section_company_library": {
+    "message": "Von deiner Firma"
+  },
+  "section_my_prompts": {
+    "message": "Meine Prompts"
+  },
+  "btn_new": {
+    "message": "Neu"
+  },
+  "prompt_form_new": {
+    "message": "Neuer Prompt"
+  },
+  "prompt_form_edit": {
+    "message": "Prompt bearbeiten"
+  },
+  "prompt_title_placeholder": {
+    "message": "Titel"
+  },
+  "prompt_content_placeholder": {
+    "message": "Prompt schreiben…"
+  },
+  "btn_save": {
+    "message": "Speichern"
+  },
+  "btn_cancel": {
+    "message": "Abbrechen"
+  },
+  "btn_use": {
+    "message": "Einfügen"
+  },
+  "btn_edit_title": {
+    "message": "Bearbeiten"
+  },
+  "btn_delete_title": {
+    "message": "Löschen"
+  },
+  "prompts_empty_title": {
+    "message": "Einmal speichern, überall nutzen"
+  },
+  "prompts_empty_text": {
+    "message": "Mit einem Klick in ChatGPT, Claude, Gemini oder Perplexity einfügen."
+  },
+  "insert_failed": {
+    "message": "Öffne zuerst einen unterstützten Chat"
+  },
+  "category_email": {
+    "message": "E-Mail-Adresse"
+  },
+  "category_phone": {
+    "message": "Telefonnummer"
+  },
+  "category_iban": {
+    "message": "Bankkonto"
+  },
+  "category_swift_bic": {
+    "message": "Bankleitzahl (BIC)"
+  },
+  "category_credit_card": {
+    "message": "Kartennummer"
+  },
+  "category_address": {
+    "message": "Anschrift"
+  },
+  "category_customer_id": {
+    "message": "Kundennummer"
+  },
+  "category_employee_id": {
+    "message": "Personalnummer"
+  },
+  "category_secret": {
+    "message": "Passwort oder Schlüssel"
+  },
+  "category_hr_data": {
+    "message": "Personaldaten"
+  },
+  "category_custom_keyword": {
+    "message": "Firmenbegriff"
+  },
+  "category_unknown": {
+    "message": "Private Angabe"
   },
   "category_email_action": {
-    "message": "Ersetze die Adresse durch eine neutrale Formulierung wie 'der betreffende Nutzer' oder 'Kollege XY' — ohne echte Mailadresse."
+    "message": "Schreibe stattdessen „der Kunde“ oder „meine Kollegin“."
   },
-  "category_phone_risk": {
-    "message": "Telefonnummern ermöglichen die direkte Identifizierung von Personen und unterliegen dem Datenschutz."
+  "category_email_risk": {
+    "message": "Eine E-Mail-Adresse führt zu einer Person. Datenschutzgesetze wie die DSGVO und POPIA schützen sie."
   },
   "category_phone_action": {
-    "message": "Entferne die Nummer oder ersetze sie durch '[Telefonnummer]'. Beschreibe den Sachverhalt ohne konkrete Ziffernfolge."
+    "message": "Lass die Nummer weg."
   },
-  "category_iban_risk": {
-    "message": "IBAN-Nummern sind Bankdaten der höchsten Schutzklasse. Ihre unerlaubte Weitergabe kann zivil- und strafrechtliche Folgen haben."
+  "category_phone_risk": {
+    "message": "Mit einer Telefonnummer können Fremde eine Person erreichen und erkennen."
   },
   "category_iban_action": {
-    "message": "Entferne die IBAN vollständig. Verwende stattdessen 'das Konto der betreffenden Person' ohne Kontonummer."
+    "message": "Schreibe stattdessen „das Konto des Kunden“."
   },
-  "category_swift_bic_risk": {
-    "message": "SWIFT/BIC-Codes identifizieren Banken bei internationalen Ueberweisungen und koennen sensible Finanz-Routingdaten offenlegen."
+  "category_iban_risk": {
+    "message": "Eine Kontonummer kann für Betrug genutzt werden und lässt sich kaum zurückholen."
   },
   "category_swift_bic_action": {
-    "message": "Entferne den SWIFT/BIC-Code. Verweise auf die Bank oder den Ueberweisungsweg ohne konkrete Kennung."
+    "message": "Nenne die Bank ohne ihren Code."
   },
-  "category_credit_card_risk": {
-    "message": "Kreditkartendaten fallen unter PCI-DSS-Compliance-Pflichten. Ihre Übermittlung an externe Dienste ist untersagt."
+  "category_swift_bic_risk": {
+    "message": "Zusammen mit einer Kontonummer ermöglicht dieser Code eine Überweisung."
   },
   "category_credit_card_action": {
-    "message": "Entferne die Kartennummer. Beschreibe das Problem mit 'die Zahlungsmethode' ohne konkrete Ziffern."
+    "message": "Schreibe stattdessen „die Zahlungskarte“."
   },
-  "category_address_risk": {
-    "message": "Postanschriften ermöglichen die physische Lokalisierung von Personen und sind nach DSGVO schützenswerte Daten."
+  "category_credit_card_risk": {
+    "message": "Kartennummern dürfen nach den PCI-DSS-Regeln nicht an andere Dienste gehen."
   },
   "category_address_action": {
-    "message": "Ersetze die Adresse durch 'Adresse des Kunden' oder 'Lieferadresse' — ohne Straße, PLZ und Ort."
+    "message": "Schreibe stattdessen „die Lieferadresse“."
   },
-  "category_customer_id_risk": {
-    "message": "Kunden- und Bestellnummern können genutzt werden, um Personen zu identifizieren oder Daten zu verknüpfen."
+  "category_address_risk": {
+    "message": "Eine Anschrift zeigt, wo eine Person zu finden ist."
   },
   "category_customer_id_action": {
-    "message": "Pseudonymisiere die ID (z. B. 'Kunde A', 'Bestellung #XYZ') oder beschreibe den Fall ohne echte Referenznummer."
+    "message": "Schreibe stattdessen „Kunde A“."
   },
-  "category_employee_id_risk": {
-    "message": "Mitarbeiternummern sind interne Identifikatoren und dürfen nicht an externe Dienste weitergegeben werden."
+  "category_customer_id_risk": {
+    "message": "Eine Kundennummer führt zu einer Person und ihren Bestellungen."
   },
   "category_employee_id_action": {
-    "message": "Ersetze die Nummer durch eine Rollenbeschreibung wie 'der betreffende Mitarbeiter' oder 'Kollege aus Team X'."
+    "message": "Schreibe stattdessen „die Mitarbeiterin“."
   },
-  "category_secret_risk": {
-    "message": "API-Schlüssel, Passwörter und Tokens gewähren Zugriff auf Systeme. Eine Kompromittierung kann zu schwerwiegenden Sicherheitsvorfällen führen."
+  "category_employee_id_risk": {
+    "message": "Personalnummern sind intern und führen zu persönlichen Akten."
   },
   "category_secret_action": {
-    "message": "Entferne den Secret sofort und rotiere ihn in deinem System. Beschreibe das Problem ohne konkrete Credentials."
+    "message": "Entferne es. Wurde es schon geteilt, ändere es jetzt."
   },
-  "category_hr_data_risk": {
-    "message": "Gehaltsdaten, Sozialversicherungsnummern und andere HR-Informationen sind besonders sensible Daten gemäß DSGVO Art. 9."
+  "category_secret_risk": {
+    "message": "Wer ein Passwort oder einen Schlüssel hat, kann das System dahinter öffnen."
   },
   "category_hr_data_action": {
-    "message": "Ersetze konkrete HR-Daten durch Allgemeinbeschreibungen ('Gehaltsbereich', 'betreffende Person') ohne echte Werte."
+    "message": "Beschreibe den Fall ohne echte Werte."
   },
-  "category_custom_keyword_risk": {
-    "message": "Dieser Begriff wurde durch die Compliance-Richtlinien deiner Organisation als vertraulich eingestuft."
+  "category_hr_data_risk": {
+    "message": "Gehälter und Ausweisnummern gehören zu den am stärksten geschützten Daten."
   },
   "category_custom_keyword_action": {
-    "message": "Entferne oder umschreibe den markierten Begriff entsprechend eurer internen Kommunikationsrichtlinien."
+    "message": "Nutze stattdessen ein allgemeines Wort."
   },
-
-  "category_unknown": { "message": "Sensible Daten" },
-  "category_unknown_risk": {
-    "message": "Dieser Inhalt wurde von der Compliance-Richtlinie als potenziell sensibel eingestuft."
+  "category_custom_keyword_risk": {
+    "message": "Deine Firma hält diesen Begriff intern."
   },
   "category_unknown_action": {
-    "message": "Prüfe den markierten Inhalt und entferne oder formuliere sensible Informationen um, bevor du die Nachricht sendest."
+    "message": "Prüfe diese Stelle vor dem Senden."
   },
-
-  "overlay_title_blocked": { "message": "Übertragung blockiert" },
-  "overlay_title_warning": { "message": "Sensible Daten erkannt" },
-  "overlay_risk_critical": { "message": "Kritisches Risiko" },
-  "overlay_risk_high": { "message": "Hohes Risiko" },
-  "overlay_risk_medium": { "message": "Mittleres Risiko" },
-  "overlay_risk_low": { "message": "Niedriges Risiko" },
-  "overlay_risk_signals_label": { "message": "Risikosignale" },
-  "overlay_risk_score_title": { "message": "Zusammengesetzter Risikowert" },
-  "overlay_default_block_message": {
-    "message": "Diese Nachricht enthält gesperrte Daten und kann gemäß den Compliance-Richtlinien deiner Organisation nicht gesendet werden."
+  "category_unknown_risk": {
+    "message": "Diese Stelle könnte privat sein."
   },
-  "overlay_default_warn_message": {
-    "message": "Deine Nachricht enthält potenziell sensible Informationen. Bitte prüfe sie sorgfältig, bevor du fortfährst."
+  "impact_email": {
+    "message": "Zeigt, über wen du schreibst"
   },
-  "overlay_why_blocked": { "message": "Warum wurde das blockiert?" },
-  "overlay_section_detected_data": { "message": "Erkannte Daten" },
-  "overlay_recommendation_label": { "message": "Empfehlung" },
-  "overlay_triggered_policies": { "message": "Ausgelöste Richtlinien" },
-  "overlay_redact_section_label": { "message": "Bereinigte Version" },
-  "overlay_redact_hint": {
-    "message": "Sensible Stellen wurden durch Platzhalter ersetzt. Du kannst den Text noch anpassen, bevor du ihn sendest."
+  "impact_phone": {
+    "message": "Fremde könnten anrufen oder schreiben"
   },
-  "overlay_redact_textarea_aria": { "message": "Bereinigter Text" },
-  "overlay_btn_anonymize": { "message": "Text anonymisieren" },
-  "overlay_btn_send_redacted": { "message": "Bereinigt senden" },
-  "overlay_btn_back": { "message": "Zurück & Bearbeiten" },
-  "overlay_btn_override_send": { "message": "Override & senden" },
-  "overlay_btn_send_anyway": { "message": "Trotzdem senden" },
-
-  "overlay_btn_leak_replay": { "message": "Leak Replay anzeigen" },
-  "overlay_lr_title": { "message": "Leak Replay" },
-  "overlay_lr_subtitle": { "message": "Was übertragen worden wäre" },
-  "overlay_lr_back": { "message": "Zurück" },
-  "overlay_lr_blocked_status": { "message": "Vor der Übertragung blockiert" },
-  "overlay_lr_what_exposed": { "message": "Was wäre übermittelt worden" },
-  "overlay_lr_privacy_note": { "message": "Rohdaten nur im Arbeitsspeicher sichtbar. Es wird nichts gespeichert oder gesendet." },
-  "overlay_block_only_notice": { "message": "Richtlinie erzwungen — Überschreiben nicht erlaubt" }
+  "impact_iban": {
+    "message": "Geld könnte abgebucht werden"
+  },
+  "impact_swift_bic": {
+    "message": "Hilft bei einer falschen Überweisung"
+  },
+  "impact_credit_card": {
+    "message": "Jemand könnte mit dieser Karte zahlen"
+  },
+  "impact_address": {
+    "message": "Zeigt, wo jemand wohnt"
+  },
+  "impact_customer_id": {
+    "message": "Führt zu einem Kunden zurück"
+  },
+  "impact_employee_id": {
+    "message": "Führt zu einem Mitarbeiter zurück"
+  },
+  "impact_secret": {
+    "message": "Öffnet das System dahinter"
+  },
+  "impact_hr_data": {
+    "message": "Verrät vertrauliche Personaldaten"
+  },
+  "impact_custom_keyword": {
+    "message": "Verrät, was deine Firma intern hält"
+  },
+  "clean_email": {
+    "message": "E-Mail"
+  },
+  "clean_phone": {
+    "message": "Telefonnummer"
+  },
+  "clean_iban": {
+    "message": "Bankkonto"
+  },
+  "clean_swift_bic": {
+    "message": "BIC"
+  },
+  "clean_credit_card": {
+    "message": "Kartennummer"
+  },
+  "clean_address": {
+    "message": "Anschrift"
+  },
+  "clean_customer_id": {
+    "message": "Kundennummer"
+  },
+  "clean_employee_id": {
+    "message": "Personalnummer"
+  },
+  "clean_secret": {
+    "message": "Geheimnis"
+  },
+  "clean_hr_data": {
+    "message": "Personaldaten"
+  },
+  "clean_custom_keyword": {
+    "message": "entfernt"
+  },
+  "risk_critical": {
+    "message": "Kritisches Risiko"
+  },
+  "risk_high": {
+    "message": "Hohes Risiko"
+  },
+  "risk_medium": {
+    "message": "Mittleres Risiko"
+  },
+  "risk_low": {
+    "message": "Niedriges Risiko"
+  },
+  "score_label": {
+    "message": "Risiko"
+  },
+  "dialog_stop_title": {
+    "message": "Vor dem Senden gestoppt"
+  },
+  "dialog_warn_title": {
+    "message": "Vor dem Senden kurz prüfen"
+  },
+  "dialog_sub_one": {
+    "message": "1 private Angabe. $1 hat sie nicht gesehen."
+  },
+  "dialog_sub_many": {
+    "message": "$1 private Angaben. $2 hat sie nicht gesehen."
+  },
+  "dialog_clean_title": {
+    "message": "Sicher zum Senden"
+  },
+  "dialog_clean_sub": {
+    "message": "$1 sieht nur die grünen Wörter."
+  },
+  "tab_message": {
+    "message": "Deine Nachricht"
+  },
+  "tab_replay": {
+    "message": "Leak Replay"
+  },
+  "tab_why": {
+    "message": "Warum"
+  },
+  "view_original": {
+    "message": "Original"
+  },
+  "view_clean": {
+    "message": "Bereinigt"
+  },
+  "btn_clean": {
+    "message": "Nachricht bereinigen"
+  },
+  "btn_send_clean": {
+    "message": "Bereinigt senden"
+  },
+  "btn_edit_message": {
+    "message": "Nachricht bearbeiten"
+  },
+  "btn_send_anyway": {
+    "message": "Trotzdem senden"
+  },
+  "send_locked": {
+    "message": "So nicht sendbar"
+  },
+  "checked_here": {
+    "message": "Auf diesem Gerät geprüft"
+  },
+  "toast_clean_sent": {
+    "message": "Bereinigt gesendet. Deine Daten blieben hier."
+  },
+  "replay_you": {
+    "message": "Du"
+  },
+  "replay_caught": {
+    "message": "$1 abgefangen"
+  },
+  "replay_reached": {
+    "message": "0 bei $1 angekommen"
+  },
+  "btn_play_again": {
+    "message": "Nochmal"
+  },
+  "why_pair": {
+    "message": "$1 + $2"
+  },
+  "why_volume": {
+    "message": "$1 Angaben in einer Nachricht"
+  },
+  "why_site": {
+    "message": "Wohin es ging"
+  },
+  "mail_title": {
+    "message": "Vorsicht bei dieser E-Mail"
+  },
+  "mail_title_high": {
+    "message": "Diese E-Mail sieht nach Betrug aus"
+  },
+  "mail_sub": {
+    "message": "Öffne keine Links und sende keine persönlichen Daten."
+  },
+  "mail_link_hint": {
+    "message": "Wohin der Link wirklich führt"
+  },
+  "btn_inbox": {
+    "message": "Zurück zum Posteingang"
+  },
+  "btn_read_anyway": {
+    "message": "Trotzdem lesen"
+  },
+  "link_title": {
+    "message": "Prüfe diesen Link zuerst"
+  },
+  "link_title_high": {
+    "message": "Dieser Link ist nicht sicher"
+  },
+  "link_sub": {
+    "message": "Er wurde nicht geöffnet."
+  },
+  "btn_stay": {
+    "message": "Hier bleiben"
+  },
+  "btn_open_anyway": {
+    "message": "Trotzdem öffnen"
+  },
+  "checking_link": {
+    "message": "Link wird geprüft…"
+  },
+  "page_title": {
+    "message": "Vorsicht auf dieser Seite"
+  },
+  "page_title_high": {
+    "message": "Diese Seite sieht nach Betrug aus"
+  },
+  "page_sub": {
+    "message": "Nichts, was du getippt hast, wurde gesendet."
+  },
+  "btn_leave_page": {
+    "message": "Seite verlassen"
+  },
+  "btn_continue_anyway": {
+    "message": "Trotzdem fortfahren"
+  },
+  "checking_page": {
+    "message": "Seite wird geprüft…"
+  },
+  "page_foot": {
+    "message": "ScamShield liest nie, was du in ein Formular tippst"
+  },
+  "check_failed": {
+    "message": "Die Prüfung konnte nicht beendet werden"
+  },
+  "checked_mail": {
+    "message": "Geschützt von ScamShield"
+  },
+  "sig_brand": {
+    "message": "Nutzt den Namen $1"
+  },
+  "sig_brand_detail": {
+    "message": "Prüfe, wer wirklich dahinter steckt"
+  },
+  "sig_brand_sender": {
+    "message": "Gesendet wurde sie aber von $1"
+  },
+  "sig_pressure": {
+    "message": "Setzt dich unter Druck"
+  },
+  "sig_link_one": {
+    "message": "Enthält einen unsicheren Link"
+  },
+  "sig_link_many": {
+    "message": "Enthält $1 unsichere Links"
+  },
+  "sig_lookalike": {
+    "message": "Sieht aus wie $1, ist es aber nicht"
+  },
+  "sig_borrowed": {
+    "message": "Leiht sich den Namen einer bekannten Firma"
+  },
+  "sig_ip": {
+    "message": "Versteckt sich hinter einer Nummer statt einem Namen"
+  },
+  "sig_hidden": {
+    "message": "Versteckt die echte Adresse"
+  },
+  "sig_http": {
+    "message": "Die Verbindung ist nicht verschlüsselt"
+  },
+  "sig_sign_in": {
+    "message": "Führt direkt zu einer Anmeldeseite"
+  },
+  "why_model": {
+    "message": "Unser Phishing-Modell ist zu $1 % sicher"
+  },
+  "why_new_domain": {
+    "message": "Die Website ist erst $1 Tage alt"
+  },
+  "why_ending": {
+    "message": "Endet auf $1, was Betrüger oft nutzen"
+  },
+  "why_letters": {
+    "message": "Vertauscht Buchstaben, um echt zu wirken"
+  },
+  "why_subdomains": {
+    "message": "Die Adresse ist absichtlich lang"
+  },
+  "why_reported": {
+    "message": "Von Google Safe Browsing als gefährlich gemeldet"
+  },
+  "why_scan_bad": {
+    "message": "urlscan.io stuft sie als gefährlich ein"
+  },
+  "why_scan_doubt": {
+    "message": "urlscan.io hat Zweifel daran"
+  }
 }

@@ -415,6 +415,18 @@ const secretRules: DetectionRule[] = [
     severity: 95,
   },
   {
+    id: "secret-service-key",
+    category: "secret",
+    name: "Service Key",
+    // Keys that start with the name of their service: OpenAI, Anthropic, Stripe,
+    // GitHub, GitLab, Google, Slack, SendGrid and npm
+    pattern:
+      /\b(?:sk-(?:proj-|svcacct-|admin-|ant-)?[\w-]{20,}|[sr]k_(?:live|test)_\w{16,}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{40,}|glpat-[\w-]{20,}|AIza[\w-]{35}|xox[abeprs]-[A-Za-z0-9-]{10,}|SG\.[\w-]{16,}\.[\w-]{16,}|npm_[A-Za-z0-9]{36})/g,
+    severity: 95,
+    // Names of styles and files such as "sk-loading-skeleton-wrapper" are not keys
+    validate: (match) => /\d/.test(match),
+  },
+  {
     id: "secret-bearer-token",
     category: "secret",
     name: "Bearer Token",
@@ -425,7 +437,9 @@ const secretRules: DetectionRule[] = [
     id: "secret-private-key",
     category: "secret",
     name: "Private Key",
-    pattern: /-----BEGIN\s(?:RSA\s)?PRIVATE\sKEY-----/g,
+    // The whole block, so that cleaning never leaves the key itself behind
+    pattern:
+      /-----BEGIN\s(?:[A-Z]+\s)?PRIVATE\sKEY-----(?:[\s\S]*?-----END\s(?:[A-Z]+\s)?PRIVATE\sKEY-----|[A-Za-z0-9+/=\s]*[A-Za-z0-9+/=])?/g,
     severity: 95,
   },
   {
@@ -439,29 +453,47 @@ const secretRules: DetectionRule[] = [
     id: "secret-jwt",
     category: "secret",
     name: "JWT Token",
-    pattern: /\beyJhbGci[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,
+    pattern: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,
     severity: 85,
   },
 ];
 
 // --- Address (heuristic) ---
+
+/** One to three capitalised words, or a single word in small letters. */
+const PLACE = String.raw`(?:[A-ZÀ-Þ][\wÀ-ÿ.'-]*(?:[ ][A-ZÀ-Þ][\wÀ-ÿ.'-]*){0,2}|[a-zß-ÿ][\wß-ÿ'-]+)`;
+
+/** 14 Long Street, 8001 Cape Town */
 const addressRule: DetectionRule = {
   id: "postal-address",
   category: "address",
   name: "Postal Address",
-  // Heuristic: street number + street name + postal code pattern
-  pattern:
-    /\b\d{1,5}\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{2,40},?\s*\d{4,5}\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s-]{2,30}\b/g,
+  pattern: new RegExp(
+    String.raw`\b\d{1,5}[a-zA-Z]?\s+(?:[A-ZÀ-Þ][\wÀ-ÿ.'-]*(?:[ ][A-ZÀ-Þ][\wÀ-ÿ.'-]*){0,3}|(?:[a-zß-ÿ'-]+[ ]){1,3}(?:street|road|avenue|drive|lane|close|way|place)),?\s*\d{4,5}\s+${PLACE}`,
+    "g",
+  ),
   severity: 50,
 };
 
-// German address format
+/** 14 Long Street, Gardens, Cape Town, 8001 */
+const addressRuleCodeLast: DetectionRule = {
+  id: "postal-address-code-last",
+  category: "address",
+  name: "Postal Address",
+  pattern:
+    /\b\d{1,5}[a-zA-Z]?\s+(?:[A-ZÀ-Þ][\wÀ-ÿ.'-]*[ ]){1,4}(?:Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Close|Crescent|Cres|Way|Place|Boulevard|Blvd)\.?(?:,\s*[A-ZÀ-Þ][\wÀ-ÿ'-]*(?:[ ][A-ZÀ-Þ][\wÀ-ÿ'-]*){0,2}){1,3},?\s*\d{4,5}\b/g,
+  severity: 50,
+};
+
+/** Musterstraße 12, 10115 Berlin */
 const addressRuleDE: DetectionRule = {
   id: "postal-address-de",
   category: "address",
   name: "German Postal Address",
-  pattern:
-    /[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{2,40}\s+\d{1,5}[a-zA-Z]?,?\s*\d{5}\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s-]{2,30}/g,
+  pattern: new RegExp(
+    String.raw`(?:[A-ZÀ-Þ][\wÀ-ÿ.'-]+(?:\s(?:[A-ZÀ-Þ][\wÀ-ÿ.'-]*|am|an|auf|dem|den|der|im|in|von|vor|zum|zur)){0,3}|[a-zß-ÿ]+(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse))\s+\d{1,5}[a-zA-Z]?,?\s*\d{5}\s+${PLACE}`,
+    "g",
+  ),
   severity: 50,
 };
 
@@ -590,6 +622,7 @@ export const BUILT_IN_RULES: DetectionRule[] = [
   ...secretRules,
   ...contextualRules,
   addressRule,
+  addressRuleCodeLast,
   addressRuleDE,
   ...hrDataRules,
   employeeIdRule,

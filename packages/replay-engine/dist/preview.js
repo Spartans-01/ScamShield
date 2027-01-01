@@ -39,7 +39,7 @@ const POSSIBLE_IMPACT = {
  * IMPORTANT: This function is intentionally pure — it receives the raw value
  * in memory, returns the masked string, and the caller never stores the raw.
  */
-function maskValue(raw) {
+export function maskValue(raw) {
     const v = raw.trim();
     if (v.length <= 4)
         return "*".repeat(v.length);

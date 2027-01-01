@@ -1,512 +1,382 @@
-import type { PolicyAction, DetectionCategory, DetectionMatch, RiskLevel, RiskSignal, ReplayPreviewItem, AiActionRisk } from "@scamshield/shared-types";
-import { buildRedactedText } from "@scamshield/detection-engine";
+/**
+ * The window that opens when a message with private details is about to be sent.
+ *
+ * Three views on the same message:
+ *  - "message": the text with every detail marked, and its cleaned version
+ *  - "replay":  Leak Replay, what would have travelled and where it was stopped
+ *  - "why":     how the score adds up and what to do instead
+ *
+ * Real values are masked before they are drawn, and nothing here is stored.
+ */
+import type {
+  PolicyAction,
+  DetectionCategory,
+  DetectionMatch,
+  RiskLevel,
+  RiskSignal,
+} from "@scamshield/shared-types";
+import { splitMatches, type TextSegment } from "@scamshield/detection-engine";
+import { maskValue } from "@scamshield/replay-engine";
 import { t } from "../i18n";
-import { showLeakReplayModal } from "./leak-replay-modal";
-import { showWhyBlockedModal } from "./why-blocked-modal";
+import { guard, icon } from "../ui/icons";
+import { showDialog, wireTabs, esc, type Dialog } from "../ui/shell";
+import {
+  KIND_ORDER,
+  cleanLabels,
+  kindIcon,
+  kindLevel,
+  kindName,
+  kindText,
+  riskName,
+  toolName,
+} from "../ui/details";
 
 export interface OverlayOptions {
   action: PolicyAction;
+  /** Id of the site the message was going to, e.g. "chatgpt". */
+  toolId: string;
   categories: DetectionCategory[];
+  /** Rules of the company that were triggered. */
   reasons: string[];
+  /** Message written by the company for this rule. */
   userMessage?: string;
-  /** Original text the user tried to send — required for auto-redaction. */
-  originalText?: string;
-  /** Full match list from the detection engine — required for auto-redaction. */
-  matches?: DetectionMatch[];
-  /** Visual theme to apply to the overlay card. Defaults to "dark". */
-  theme?: "light" | "dark";
-  /** Composite risk score (0-100) from the risk engine. */
+  /** The text the person tried to send. Kept in memory only. */
+  originalText: string;
+  matches: DetectionMatch[];
   riskScore?: number;
-  /** Risk level bucket from the risk engine. */
   riskLevel?: RiskLevel;
-  /** Individual risk signals for the expandable breakdown. */
   riskSignals?: RiskSignal[];
-  /** Masked Leak Replay items built from live matches — never persisted. */
-  leakPreview?: ReplayPreviewItem[];
-  /**
-   * When false, the "Override & send" button is hidden and the block is
-   * enforced by policy (critical risk + high-value category).
-   * Defaults to true if not set.
-   */
+  /** False when the message may not be sent as it is. */
   allowOverride?: boolean;
-  /** AI engine classification result for this submission. */
-  aiRisk?: AiActionRisk;
   onContinue?: () => void;
   onGoBack?: () => void;
-  /** Called with the (possibly user-edited) sanitised text when the user
-   *  chooses "Bereinigt senden". */
+  /** Called with the cleaned text, which the person may have edited. */
   onSendRedacted?: (redactedText: string) => void;
 }
 
-// ── Labels ──────────────────────────────────────────────────────────────────
-
-const CATEGORY_KEYS = new Set([
-  "email",
-  "phone",
-  "iban",
-  "swift_bic",
-  "credit_card",
-  "address",
-  "customer_id",
-  "employee_id",
-  "secret",
-  "hr_data",
-  "custom_keyword",
-]);
-
-function categoryLabel(cat: string): string {
-  if (!CATEGORY_KEYS.has(cat)) return t("category_unknown");
-  return t(`category_${cat}`);
+/** A detail as it is shown: masked value, and the label that replaces it. */
+interface Found {
+  category: string;
+  masked: string;
+  label: string;
 }
 
-function categoryExplanation(cat: string): { risk: string; action: string } {
-  if (!CATEGORY_KEYS.has(cat)) {
-    return { risk: t("category_unknown_risk"), action: t("category_unknown_action") };
-  }
-  return { risk: t(`category_${cat}_risk`), action: t(`category_${cat}_action`) };
-}
+type Head = Parameters<Dialog["setHead"]>[0];
 
-// ── Category icons (Lucide-style inline SVG) ────────────────────────────────
-
-const CATEGORY_ICONS: Record<string, string> = {
-  email: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="2" y="4" width="20" height="16" rx="2"/>
-    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-  </svg>`,
-
-  phone: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 12
-      19.79 19.79 0 0 1 1.08 3.18 2 2 0 0 1 3.07 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7
-      2.81a2 2 0 0 1-.45 2.11L7.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45
-      c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 16l.92.92z"/>
-  </svg>`,
-
-  iban: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="2" y="5" width="20" height="14" rx="2"/>
-    <line x1="2" y1="10" x2="22" y2="10"/>
-  </svg>`,
-
-  swift_bic: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="2" y="5" width="20" height="14" rx="2"/>
-    <line x1="2" y1="10" x2="22" y2="10"/>
-    <path d="M6 15h12"/>
-  </svg>`,
-
-  credit_card: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="2" y="5" width="20" height="14" rx="2"/>
-    <line x1="2" y1="10" x2="22" y2="10"/>
-  </svg>`,
-
-  address: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/>
-    <circle cx="12" cy="10" r="3"/>
-  </svg>`,
-
-  customer_id: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-    <path d="M16 12h.01M12 12h.01M8 12h.01"/>
-  </svg>`,
-
-  employee_id: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-    <circle cx="12" cy="7" r="4"/>
-  </svg>`,
-
-  secret: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0
-      0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>
-  </svg>`,
-
-  hr_data: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-    <circle cx="9" cy="7" r="4"/>
-    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-  </svg>`,
-
-  custom_keyword: `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-    <line x1="12" y1="9" x2="12" y2="13"/>
-    <line x1="12" y1="17" x2="12.01" y2="17"/>
-  </svg>`,
-};
-
-const FALLBACK_ICON = `<svg class="acc-overlay-tag-icon" viewBox="0 0 24 24" fill="none"
-  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="12" cy="12" r="10"/>
-  <line x1="12" y1="8" x2="12" y2="12"/>
-  <line x1="12" y1="16" x2="12.01" y2="16"/>
-</svg>`;
-
-// ── Shield icons ─────────────────────────────────────────────────────────────
-
-const ICON_WARN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-  <line x1="12" y1="8" x2="12" y2="13"/>
-  <circle cx="12" cy="16.5" r="0.6" fill="currentColor" stroke="none"/>
-</svg>`;
-
-const ICON_BLOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-  <line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/>
-  <line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/>
-</svg>`;
-
-const ICON_FOOTER = `<svg class="acc-overlay-footer-icon" viewBox="0 0 24 24" fill="none"
-  stroke="currentColor" stroke-width="2" stroke-linecap="round"
-  stroke-linejoin="round" aria-hidden="true">
-  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-</svg>`;
-
-const ICON_CHEVRON = `<svg class="acc-overlay-reasons-chevron" viewBox="0 0 24 24" fill="none"
-  stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-  <polyline points="6 9 12 15 18 9"/>
-</svg>`;
-
-const ICON_WAND = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-  style="flex-shrink:0;">
-  <path d="m15 4-1 1"/>
-  <path d="m14 9 2-2"/>
-  <path d="M10.5 3.5 9 5"/>
-  <path d="m3 3 18 18"/>
-  <path d="m3 21 4.5-4.5"/>
-  <path d="M4.5 9 6 7.5"/>
-  <path d="M9 4.5 7.5 6"/>
-  <path d="m15 15-6-6"/>
-</svg>`;
-
-// ── Cleanup state ────────────────────────────────────────────────────────────
-
-/** Active ESC handler — stored so it can be cleaned up on any dismissal path. */
-let activeEscHandler: ((e: KeyboardEvent) => void) | null = null;
-
-// ── Main ─────────────────────────────────────────────────────────────────────
-
-/** Human-readable risk level labels keyed by RiskLevel. */
-const RISK_LEVEL_I18N: Record<string, string> = {
-  critical: "overlay_risk_critical",
-  high: "overlay_risk_high",
-  medium: "overlay_risk_medium",
-  low: "overlay_risk_low",
-};
-
-/** Signal-type icons (inline SVG, 12×12). */
-const SIGNAL_ICONS: Record<string, string> = {
-  category_criticality: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-  volume: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
-  category_correlation: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
-  destination_risk: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
-};
+const MAX_PACKETS = 5;
 
 export function showOverlay(options: OverlayOptions): void {
-  removeOverlay();
-
-  const isBlock = options.action === "block";
-  const variant = isBlock ? "block" : "warn";
-
-  const title = isBlock ? t("overlay_title_blocked") : t("overlay_title_warning");
-
-  // Dynamic risk badge: prefer live risk-engine output over static i18n fallback
-  const riskLevelKey = options.riskLevel
-    ? (RISK_LEVEL_I18N[options.riskLevel] ?? "overlay_risk_critical")
-    : isBlock
-      ? "overlay_risk_critical"
-      : "overlay_risk_high";
-  const riskLevelLabel = t(riskLevelKey);
-  const risk =
-    options.riskScore != null
-      ? `${riskLevelLabel} · ${options.riskScore}/100`
-      : riskLevelLabel;
-
-  const message =
-    options.userMessage ??
-    (isBlock ? t("overlay_default_block_message") : t("overlay_default_warn_message"));
-
-  // Risk signals section (collapsed, inside the "Why was this blocked?" panel)
-  const riskSignalsHtml =
-    options.riskSignals && options.riskSignals.length > 0
-      ? `
-    <div class="acc-overlay-risk-signals">
-      <div class="acc-overlay-risk-signals-label">${escapeHtml(t("overlay_risk_signals_label"))}</div>
-      ${options.riskSignals
-        .map((sig) => {
-          const icon = SIGNAL_ICONS[sig.signal] ?? SIGNAL_ICONS.category_criticality;
-          return `
-          <div class="acc-overlay-risk-signal-row">
-            <span class="acc-overlay-risk-signal-icon">${icon}</span>
-            <span class="acc-overlay-risk-signal-desc">${escapeHtml(sig.description)}</span>
-            <span class="acc-overlay-risk-signal-pts">+${sig.weight}</span>
-          </div>`;
-        })
-        .join("")}
-    </div>`
-      : "";
-
-  // Leak Replay panel HTML — shown when user clicks "View Leak Replay"
-  // Score bar (visual progress indicator)
-  const scoreBarHtml =
-    options.riskScore != null
-      ? `
-    <div class="acc-overlay-score-bar" title="${escapeHtml(t("overlay_risk_score_title"))}">
-      <div class="acc-overlay-score-bar-fill" style="width:${options.riskScore}%"></div>
-    </div>`
-      : "";
-
-  // Category tags
-  const categoryTags = options.categories
-    .map((cat) => {
-      const icon = CATEGORY_ICONS[cat] ?? FALLBACK_ICON;
-      const label = escapeHtml(categoryLabel(cat));
-      return `<span class="acc-overlay-tag">${icon}${label}</span>`;
-    })
-    .join("");
-
-  // "Why was this blocked?" — opens a dedicated modal
-  const whyBlockedBtnHtml =
-    options.categories.length > 0 ||
-    (options.aiRisk && options.aiRisk.label !== "safe") ||
-    options.reasons.length > 0
-      ? `
-    <button class="acc-overlay-btn acc-overlay-btn--why-blocked" id="acc-overlay-why-blocked">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        <line x1="12" y1="8" x2="12" y2="13"/>
-        <circle cx="12" cy="16.5" r="0.6" fill="currentColor" stroke="none"/>
-      </svg>
-      ${escapeHtml(t("overlay_why_blocked"))}
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto;opacity:0.45">
-        <polyline points="9 18 15 12 9 6"/>
-      </svg>
-    </button>`
-      : "";
-
-
-
-
-  // Redaction preview (initially hidden, shown when user clicks "Text anonymisieren")
-  const canRedact = !!options.originalText && !!options.matches?.length;
-  const redactSectionHtml = canRedact
-    ? `
-    <div class="acc-overlay-redact" id="acc-overlay-redact" style="display:none;">
-      <div class="acc-overlay-section-label">${escapeHtml(t("overlay_redact_section_label"))}</div>
-      <p class="acc-overlay-redact-hint">
-        ${escapeHtml(t("overlay_redact_hint"))}
-      </p>
-      <textarea class="acc-overlay-redact-textarea" id="acc-overlay-redact-text" rows="5"
-        aria-label="${escapeHtml(t("overlay_redact_textarea_aria"))}"></textarea>
-    </div>`
-    : "";
-
-  // Shared redact buttons snippet (used in both warn and block layouts)
-  const redactBtnsHtml = canRedact
-    ? `
-    <button class="acc-overlay-btn acc-overlay-btn--redact" id="acc-overlay-anonymize">
-      ${ICON_WAND}
-      ${escapeHtml(t("overlay_btn_anonymize"))}
-    </button>
-    <button class="acc-overlay-btn acc-overlay-btn--send-redacted" id="acc-overlay-send-redacted"
-      style="display:none;">
-      ${escapeHtml(t("overlay_btn_send_redacted"))}
-    </button>`
-    : "";
-
-  // Action buttons — layout depends on mode and redaction availability
-  const leakReplayBtnHtml = options.leakPreview && options.leakPreview.length > 0
-    ? `<button class="acc-overlay-btn acc-overlay-btn--leak-replay" id="acc-overlay-leak-replay">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        ${escapeHtml(t("overlay_btn_leak_replay"))}
-      </button>`
-    : "";
-
+  const stopped = options.action === "block";
   const canOverride = options.allowOverride !== false;
+  const tool = toolName(options.toolId);
 
-  const actionsHtml = isBlock
-    ? `
-    ${redactBtnsHtml}
-    <div class="acc-overlay-actions-row">
-      <button class="acc-overlay-btn acc-overlay-btn--block" id="acc-overlay-back">
-        ${escapeHtml(t("overlay_btn_back"))}
-      </button>
-      ${canOverride
-        ? `<button class="acc-overlay-btn acc-overlay-btn--override" id="acc-overlay-continue">
-             ${escapeHtml(t("overlay_btn_override_send"))}
-           </button>`
-        : `<div class="acc-overlay-block-only-notice">
-             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/></svg>
-             ${escapeHtml(t("overlay_block_only_notice"))}
-           </div>`
-      }
-    </div>`
-    : `
-    ${redactBtnsHtml}
-    <div class="acc-overlay-actions-row">
-      <button class="acc-overlay-btn acc-overlay-btn--secondary" id="acc-overlay-back">
-        ${escapeHtml(t("overlay_btn_back"))}
-      </button>
-      <button class="acc-overlay-btn acc-overlay-btn--warn" id="acc-overlay-continue">
-        ${escapeHtml(t("overlay_btn_send_anyway"))}
-      </button>
-    </div>`;
+  const segments = splitMatches(
+    options.originalText,
+    options.matches,
+    cleanLabels(),
+  );
+  const found = collectFound(segments, options.categories);
+  const cleanText = segments.map((s) => s.label ?? s.text).join("");
+  const canClean = segments.some((s) => s.match);
 
-  const backdrop = document.createElement("div");
-  backdrop.id = "acc-overlay";
-  backdrop.className = "acc-overlay-backdrop";
-  backdrop.setAttribute("role", "dialog");
-  backdrop.setAttribute("aria-modal", "true");
-  backdrop.setAttribute("aria-labelledby", "acc-overlay-title");
-  if (options.theme === "light") {
-    backdrop.setAttribute("data-theme", "light");
-  }
+  const verdict: Head = {
+    tone: stopped ? "stop" : "warn",
+    title: t(stopped ? "dialog_stop_title" : "dialog_warn_title"),
+    subtitle:
+      found.length === 1
+        ? t("dialog_sub_one", [tool])
+        : t("dialog_sub_many", [String(found.length), tool]),
+    score: options.riskScore,
+  };
+  const cleaned: Head = {
+    tone: "ok",
+    title: t("dialog_clean_title"),
+    subtitle: t("dialog_clean_sub", [tool]),
+    score: 0,
+  };
 
-  backdrop.innerHTML = `
-    <div class="acc-overlay-card acc-overlay-card--${variant}">
-
-      <div class="acc-overlay-bar"></div>
-
-      <div class="acc-overlay-hero">
-        <div class="acc-overlay-icon-wrap">
-          <div class="acc-overlay-icon-glow"></div>
-          <div class="acc-overlay-icon">${isBlock ? ICON_BLOCK : ICON_WARN}</div>
-        </div>
-        <div class="acc-overlay-risk">
-          <span class="acc-overlay-risk-dot"></span>
-          ${escapeHtml(risk)}
-        </div>
-        <h2 class="acc-overlay-title" id="acc-overlay-title">${escapeHtml(title)}</h2>
-        <p class="acc-overlay-message">${escapeHtml(message)}</p>
-      </div>
-
-      <div class="acc-overlay-body">
-        ${scoreBarHtml}
+  const dialog = showDialog({
+    id: "scamshield-dialog",
+    ...verdict,
+    scoreLabel: riskName(options.riskLevel),
+    body: `
+      <nav class="tabs" role="tablist">
+        ${tab("message", t("tab_message"), true)}${tab("replay", t("tab_replay"))}${tab("why", t("tab_why"))}
+      </nav>
+      <section class="view" id="message" role="tabpanel" data-mode="original">
+        ${messageView(segments, canClean, options.userMessage)}
+      </section>
+      <section class="view" id="replay" role="tabpanel" hidden></section>
+      <section class="view" id="why" role="tabpanel" hidden>${whyView(options)}</section>
+      <div class="actions">
+        ${canClean ? `<button class="btn btn--main" id="clean">${icon("sparkle", 17)}<span>${esc(t("btn_clean"))}</span></button>` : ""}
+        <button class="btn${canClean ? "" : " btn--main"}" id="back">${esc(t("btn_edit_message"))}</button>
         ${
-          categoryTags
-            ? `
-          <div class="acc-overlay-section-label">${escapeHtml(t("overlay_section_detected_data"))}</div>
-          <div class="acc-overlay-categories">${categoryTags}</div>
-        `
-            : ""
+          canOverride
+            ? `<button class="btn btn--quiet" id="send">${esc(t("btn_send_anyway"))}</button>`
+            : `<span class="locked">${icon("lock", 14)}${esc(t("send_locked"))}</span>`
         }
-        ${whyBlockedBtnHtml}
-        ${redactSectionHtml}
       </div>
-
-      <div class="acc-overlay-actions">
-        ${leakReplayBtnHtml}
-        ${actionsHtml}
-      </div>
-
-      <div class="acc-overlay-footer">
-        ${ICON_FOOTER}
-        ScamShield
-      </div>
-
-    </div>`;
-
-  document.body.appendChild(backdrop);
-
-  // Focus primary action
-  (document.getElementById("acc-overlay-back") as HTMLElement | null)?.focus();
-
-  // "Why was this blocked?" — opens dedicated modal
-  document.getElementById("acc-overlay-why-blocked")?.addEventListener("click", () => {
-    showWhyBlockedModal({
-      categories: options.categories,
-      reasons: options.reasons,
-      riskScore: options.riskScore,
-      riskLevel: options.riskLevel,
-      riskSignals: options.riskSignals,
-      aiRisk: options.aiRisk,
-      theme: options.theme,
-    });
+      <p class="foot">${icon("lock", 13)}${esc(t("checked_here"))}</p>`,
+    onDismiss: () => options.onGoBack?.(),
   });
 
-  // Back / Go Back button
-  document.getElementById("acc-overlay-back")?.addEventListener("click", () => {
-    removeOverlay();
+  wireTabs(dialog, (view) => {
+    // Drawn when it is opened, so the replay plays from the start every time.
+    if (view === "replay") playReplay(dialog, found, tool);
+  });
+
+  dialog.on("#back", () => {
+    dialog.close();
     options.onGoBack?.();
   });
-
-  // Continue / Override button
-  document.getElementById("acc-overlay-continue")?.addEventListener("click", () => {
-    removeOverlay();
+  dialog.on("#send", () => {
+    dialog.close();
     options.onContinue?.();
   });
 
-  // "Text anonymisieren" — compute redacted text and reveal preview
-  if (canRedact) {
-    document.getElementById("acc-overlay-anonymize")?.addEventListener("click", () => {
-      const redacted = buildRedactedText(options.originalText!, options.matches!);
-      const textarea = document.getElementById("acc-overlay-redact-text") as HTMLTextAreaElement;
-      textarea.value = redacted;
+  if (canClean) {
+    wireClean(dialog, cleanText, { verdict, cleaned }, (text) =>
+      options.onSendRedacted?.(text),
+    );
+  }
+  wireChips(dialog);
+}
 
-      // Reveal preview section + "Bereinigt senden", hide anonymize button
-      document.getElementById("acc-overlay-redact")!.style.display = "block";
-      document.getElementById("acc-overlay-anonymize")!.style.display = "none";
-      document.getElementById("acc-overlay-send-redacted")!.style.display = "flex";
+const tab = (view: string, label: string, selected = false) =>
+  `<button role="tab" data-view="${view}" aria-controls="${view}" aria-selected="${selected}">${esc(label)}</button>`;
 
-      textarea.focus();
-    });
-
-    // "Bereinigt senden" — pass (possibly edited) redacted text back
-    document.getElementById("acc-overlay-send-redacted")?.addEventListener("click", () => {
-      const textarea = document.getElementById("acc-overlay-redact-text") as HTMLTextAreaElement;
-      const finalText = textarea.value;
-      removeOverlay();
-      options.onSendRedacted?.(finalText);
+/** One entry per different value. Without positions only the kinds are known. */
+function collectFound(segments: TextSegment[], categories: string[]): Found[] {
+  const byLabel = new Map<string, Found>();
+  for (const { text, match, label } of segments) {
+    if (!match || !label || byLabel.has(label)) continue;
+    byLabel.set(label, {
+      category: match.category,
+      masked: maskValue(text),
+      label,
     });
   }
+  const found = byLabel.size
+    ? [...byLabel.values()]
+    : categories.map((category) => ({
+        category,
+        masked: kindName(category),
+        label: category,
+      }));
+  return found.sort(
+    (a, b) => KIND_ORDER.indexOf(a.category) - KIND_ORDER.indexOf(b.category),
+  );
+}
 
-  // Backdrop click — treat as go-back
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop) {
-      removeOverlay();
-      options.onGoBack?.();
+// ── View 1: the message ─────────────────────────────────────────────────────
+
+function messageView(
+  segments: TextSegment[],
+  canClean: boolean,
+  note?: string,
+): string {
+  let i = 0;
+  const text = segments
+    .map((s) => {
+      if (!s.match) return esc(s.text);
+      const { category } = s.match;
+      return (
+        `<span class="hit" data-kind="${category}" data-level="${kindLevel(category)}" style="--i:${i++}" title="${esc(kindName(category))}">` +
+        `${icon(kindIcon(category), 13)}<span class="real">${esc(maskValue(s.text))}</span><span class="clean">${esc(s.label!.slice(1, -1))}</span></span>`
+      );
+    })
+    .join("");
+
+  const counts = new Map<string, number>();
+  for (const { match } of segments) {
+    if (match)
+      counts.set(match.category, (counts.get(match.category) ?? 0) + 1);
+  }
+  const chips = [...counts]
+    .sort(([a], [b]) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b))
+    .map(
+      ([kind, n]) =>
+        `<button class="chip" data-kind="${kind}" data-level="${kindLevel(kind)}" aria-pressed="false">${icon(kindIcon(kind), 14)}${esc(kindName(kind))}${n > 1 ? `<i>${n}</i>` : ""}</button>`,
+    )
+    .join("");
+
+  return `
+    <div class="bar">
+      <div class="switch" role="group">
+        <button data-mode="original" aria-pressed="true">${esc(t("view_original"))}</button>
+        ${canClean ? `<button data-mode="clean" aria-pressed="false">${esc(t("view_clean"))}</button>` : ""}
+      </div>
+      <button class="link-btn" id="edit" hidden>${icon("pencil", 14)}${esc(t("btn_edit_title"))}</button>
+    </div>
+    <div class="message" id="text">${text}</div>
+    <div class="chips">${chips}</div>
+    ${note ? `<p class="company-note">${icon("flag", 16)}${esc(note)}</p>` : ""}`;
+}
+
+/** Original and cleaned text, editing the cleaned one, and sending it. */
+function wireClean(
+  dialog: Dialog,
+  cleanText: string,
+  heads: { verdict: Head; cleaned: Head },
+  send: (text: string) => void,
+): void {
+  const view = dialog.find("#message")!;
+  const message = dialog.find("#text")!;
+  const edit = dialog.find("#edit")!;
+  let editor: HTMLTextAreaElement | null = null;
+
+  const show = (mode: "original" | "clean") => {
+    if (mode === "original" && editor) {
+      editor.replaceWith(message);
+      editor = null;
     }
+    view.dataset.mode = mode;
+    edit.hidden = mode === "original" || editor !== null;
+    for (const el of dialog.all(".switch button")) {
+      el.setAttribute("aria-pressed", String(el.dataset.mode === mode));
+    }
+    dialog.setHead(mode === "clean" ? heads.cleaned : heads.verdict);
+    dialog.find("#clean span")!.textContent = t(
+      mode === "clean" ? "btn_send_clean" : "btn_clean",
+    );
+  };
+
+  dialog.on(".switch button", (el) =>
+    show(el.dataset.mode as "original" | "clean"),
+  );
+
+  dialog.on("#edit", () => {
+    editor = document.createElement("textarea");
+    editor.className = "message";
+    editor.value = cleanText;
+    editor.setAttribute("aria-label", t("view_clean"));
+    message.replaceWith(editor);
+    edit.hidden = true;
+    editor.focus();
   });
 
-  // "View Leak Replay" — open the standalone Leak Replay modal
-  document.getElementById("acc-overlay-leak-replay")?.addEventListener("click", () => {
-    if (options.leakPreview?.length) {
-      showLeakReplayModal(options.leakPreview, options.theme);
+  dialog.on("#clean", () => {
+    // The first press shows the cleaned text, the second one sends it.
+    if (view.dataset.mode === "original" || view.hidden) {
+      dialog.find("[data-view=message]")!.setAttribute("aria-selected", "true");
+      for (const other of dialog.all("[role=tab]:not([data-view=message])")) {
+        other.setAttribute("aria-selected", "false");
+      }
+      for (const other of dialog.all(".view")) other.hidden = other !== view;
+      show("clean");
+      return;
     }
+    const text = editor?.value ?? cleanText;
+    dialog.close();
+    send(text);
   });
+}
 
-  const onEsc = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      removeOverlay();
-      options.onGoBack?.();
+/** A chip shows where its kind stands in the text. */
+function wireChips(dialog: Dialog): void {
+  const text = dialog.find("#text");
+  if (!text) return;
+  const mark = (kind: string | null) => {
+    text.toggleAttribute("data-focus", kind !== null);
+    for (const hit of text.querySelectorAll<HTMLElement>(".hit")) {
+      hit.classList.toggle("is-focus", hit.dataset.kind === kind);
     }
   };
-  activeEscHandler = onEsc;
-  document.addEventListener("keydown", onEsc);
-}
-
-export function removeOverlay(): void {
-  document.getElementById("acc-overlay")?.remove();
-  if (activeEscHandler) {
-    document.removeEventListener("keydown", activeEscHandler);
-    activeEscHandler = null;
+  let pinned: string | null = null;
+  for (const chip of dialog.all(".chip")) {
+    chip.addEventListener("mouseenter", () => mark(chip.dataset.kind!));
+    chip.addEventListener("mouseleave", () => mark(pinned));
   }
+  dialog.on(".chip", (chip) => {
+    pinned = pinned === chip.dataset.kind ? null : chip.dataset.kind!;
+    for (const other of dialog.all(".chip")) {
+      other.setAttribute("aria-pressed", String(other.dataset.kind === pinned));
+    }
+    mark(pinned);
+    const first = text.querySelector<HTMLElement>(".hit.is-focus");
+    if (first) text.scrollTop = first.offsetTop - text.offsetTop - 40;
+  });
 }
 
-function escapeHtml(str: string): string {
-  const d = document.createElement("div");
-  d.textContent = str;
-  return d.innerHTML;
+// ── View 2: Leak Replay ─────────────────────────────────────────────────────
+
+function playReplay(dialog: Dialog, found: Found[], tool: string): void {
+  const packets = found
+    .slice(0, MAX_PACKETS)
+    .map(
+      (f, i) =>
+        `<span class="packet" data-level="${kindLevel(f.category)}" style="--i:${i}">${icon(kindIcon(f.category), 15)}</span>`,
+    )
+    .join("");
+  const rows = found
+    .map(
+      (f, i) => `
+      <li style="--i:${Math.min(i, MAX_PACKETS)}">
+        <span class="tile" data-level="${kindLevel(f.category)}">${icon(kindIcon(f.category), 16)}</span>
+        <div><b>${esc(f.masked)}</b><small>${esc(t(`impact_${f.category}`))}</small></div>
+        <span class="tick">${icon("check", 18)}</span>
+      </li>`,
+    )
+    .join("");
+
+  dialog.find("#replay")!.innerHTML = `
+    <div class="bar">
+      <span><b>${esc(t("replay_caught", [String(found.length)]))}</b> · ${esc(t("replay_reached", [tool]))}</span>
+      <button class="link-btn" id="again">${icon("replay", 14)}${esc(t("btn_play_again"))}</button>
+    </div>
+    <div class="route" style="--n:${found.length}">
+      <div class="stop"><span>${icon("user", 21)}</span>${esc(t("replay_you"))}</div>
+      <div class="lane">${packets}</div>
+      <div class="stop stop--guard"><span>${guard(28)}</span>ScamShield</div>
+      <div class="lane lane--empty"></div>
+      <div class="stop stop--far"><span>${icon("chat", 21)}</span>${esc(tool)}</div>
+    </div>
+    <ul class="caught">${rows}</ul>`;
+  dialog.on("#again", () => playReplay(dialog, found, tool));
+}
+
+// ── View 3: why ─────────────────────────────────────────────────────────────
+
+function whyView({
+  riskSignals = [],
+  categories,
+  reasons,
+}: OverlayOptions): string {
+  const name = (signal: RiskSignal): string => {
+    const [first, second] = signal.categories ?? [];
+    if (first && second)
+      return t("why_pair", [kindName(first), kindName(second)]);
+    if (first) return kindName(first);
+    if (signal.count) return t("why_volume", [String(signal.count)]);
+    return t("why_site");
+  };
+
+  const sum = riskSignals.length
+    ? `<div class="sum">${riskSignals.map((s, i) => `<i style="--w:${s.weight};--i:${Math.min(i, 3)}"></i>`).join("")}</div>
+       <ul class="legend">${riskSignals.map((s, i) => `<li><i style="--i:${Math.min(i, 3)}"></i>${esc(name(s))}<b>+${s.weight}</b></li>`).join("")}</ul>`
+    : "";
+
+  const advice = [...categories]
+    .sort((a, b) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b))
+    .map(
+      (kind) => `
+      <details>
+        <summary>
+          <span class="tile" data-level="${kindLevel(kind)}">${icon(kindIcon(kind), 16)}</span>
+          <span><b>${esc(kindName(kind))}</b><small>${esc(kindText(kind, "action"))}</small></span>
+          ${icon("chevron", 16)}
+        </summary>
+        <p>${esc(kindText(kind, "risk"))}</p>
+      </details>`,
+    )
+    .join("");
+
+  const rules = reasons
+    .map(
+      (rule) => `<p class="company-note">${icon("flag", 16)}${esc(rule)}</p>`,
+    )
+    .join("");
+
+  return `${sum}<div class="advice">${advice}</div>${rules}`;
 }

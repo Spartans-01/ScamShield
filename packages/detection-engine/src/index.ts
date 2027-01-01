@@ -9,4 +9,6 @@ export {
   redactPhone,
   redactGeneric,
   buildRedactedText,
+  splitMatches,
 } from "./redact";
+export type { TextSegment } from "./redact";

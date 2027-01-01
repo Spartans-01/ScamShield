@@ -1,5 +1,6 @@
 import type {
   AdapterContext,
+  DetectionCategory,
   PolicyAction,
   PolicyEvaluationResult,
   ExtensionConfig,
@@ -10,15 +11,19 @@ import type {
 import { detect } from "@scamshield/detection-engine";
 import { evaluatePolicies } from "@scamshield/policy-engine";
 import { calculateRisk } from "@scamshield/risk-engine";
-import { createReplayRecord, buildLeakReplayPreview } from "@scamshield/replay-engine";
+import { createReplayRecord } from "@scamshield/replay-engine";
 import { getAdapterForUrl } from "./adapters";
 import { showOverlay } from "./overlay/overlay";
 import { collectPageContext } from "./context/page-context";
-import { attachFormProtection, showRiskWarning, type UserAction } from "./adapters/generic-form";
-import type { RiskAssessment } from "./intelligence/risk-classifier";
+import { attachFormProtection } from "./adapters/generic-form";
+import { setTheme, showToast } from "./ui/shell";
+import { t } from "./i18n";
 
 const CLIENT_VERSION = "0.3.0";
 const CONFIG_LOAD_TIMEOUT_MS = 3000;
+
+/** At critical risk these may only leave as cleaned text. */
+const NEVER_SEND = new Set<DetectionCategory>(["secret", "credit_card", "iban"]);
 
 const FALLBACK_CONFIG: ExtensionConfig = {
   policies: [],
@@ -32,8 +37,6 @@ const FALLBACK_CONFIG: ExtensionConfig = {
 let config: ExtensionConfig | null = null;
 /** Module-level adapter reference — needed to set input text for redacted sends. */
 let currentAdapter: SiteAdapter | null = null;
-/** Current UI theme, read from storage once on init. */
-let currentTheme: "light" | "dark" = "dark";
 /** True once init() has completed — gates handlers that depend on adapter/config. */
 let isInitialized = false;
 
@@ -48,6 +51,8 @@ let hasPastedData = false;
  * Also initializes scam detection by collecting page context and attaching form protection.
  */
 async function init() {
+  setTheme((await chrome.storage.local.get("theme")).theme);
+
   const url = window.location.href;
   const adapter = getAdapterForUrl(url);
 
@@ -58,10 +63,6 @@ async function init() {
   }
 
   currentAdapter = adapter;
-
-  // Load theme preference
-  const stored = await chrome.storage.local.get("theme");
-  currentTheme = stored.theme === "light" ? "light" : "dark";
 
   // Load config from background
   config = await loadConfig();
@@ -101,13 +102,7 @@ function initScamDetection() {
     });
 
     // Attach form interception and link click protection
-    attachFormProtection((action: UserAction, risk: RiskAssessment) => {
-      if (risk.shouldWarn || risk.shouldBlock) {
-        showRiskWarning(risk, () => {
-          // Default behavior if user proceeds
-        });
-      }
-    });
+    attachFormProtection();
   } catch (err) {
     console.error("[ScamShield] Failed to initialize scam detection:", err);
   }
@@ -159,116 +154,73 @@ async function handleBeforeSend(
   // Run policy evaluation
   const policyResult = evaluatePolicies(detectionResult, config?.policies ?? [], toolId);
 
-  // Merge: use the stricter of policy action and risk recommendation
-  const finalAction = mergeActions(policyResult.finalAction, riskResult.recommendation);
+  // Use the stricter of the two. An email warns but is never blocked: a bank
+  // detail that goes to one chosen person can be exactly what was meant.
+  const strictest = mergeActions(policyResult.finalAction, riskResult.recommendation);
+  if (strictest === "allow") return { allowed: true };
+  const isEmail = currentAdapter.isEmailAdapter === true;
+  const finalAction: PolicyAction = isEmail ? "warn" : strictest;
 
-  // Build Leak Replay preview — masked values only, never stored
-  const leakPreview = buildLeakReplayPreview(detectionResult.matches);
-
-  // Policy: critical risk combined with a high-value category cannot be overridden.
-  // "If the user can override, how are you really preventing leakage?" — judges.
-  // For these categories + critical level, the answer is: they can't.
-  const BLOCK_ONLY_CATEGORIES = new Set<import("@scamshield/shared-types").DetectionCategory>([
-    "secret",
-    "credit_card",
-    "iban",
-  ]);
+  // Keys, card numbers and bank accounts at critical risk cannot be sent as they are.
   const allowOverride =
-    !(
-      riskResult.level === "critical" &&
-      detectionResult.categories.some((c) => BLOCK_ONLY_CATEGORIES.has(c))
+    isEmail ||
+    riskResult.level !== "critical" ||
+    !detectionResult.categories.some((c) => NEVER_SEND.has(c));
+
+  /** Counts the outcome in the popup and keeps a record without any text. */
+  const record = (actionTaken: IncidentAction, cleaned = false) => {
+    reportIncident(
+      toolId,
+      actionTaken,
+      detectionResult.categories,
+      detectionResult.severityScore,
+      policyResult.matchedPolicyIds,
+      riskResult,
+      cleaned,
     );
+    storeReplayRecord(
+      toolId,
+      detectionResult.categories,
+      detectionResult.matches.length,
+      text.length,
+      riskResult,
+      policyResult,
+      actionTaken,
+    );
+  };
 
-  if (finalAction === "allow") {
-    return { allowed: true };
-  }
-
-  // Show overlay and wait for user decision
+  // Show the window and wait for the person's decision
   return new Promise((resolve) => {
     showOverlay({
       action: finalAction,
+      toolId,
       categories: detectionResult.categories,
-      reasons: policyResult.reasons,
+      // Without a matching rule these are notes of the engine, not of the company
+      reasons: policyResult.matchedPolicyIds.length ? policyResult.reasons : [],
       userMessage: policyResult.userMessage,
-      // Pass raw text + matches so the overlay can compute the redacted version
       originalText: text,
       matches: detectionResult.matches,
-      theme: currentTheme,
       riskScore: riskResult.score,
       riskLevel: riskResult.level,
       riskSignals: riskResult.signals,
-      leakPreview,
       allowOverride,
-      aiRisk: undefined,
 
       onContinue: () => {
-        reportIncident(
-          toolId,
-          "allow_after_warning",
-          detectionResult.categories,
-          detectionResult.severityScore,
-          policyResult.matchedPolicyIds,
-          riskResult,
-        );
-        storeReplayRecord(
-          toolId,
-          detectionResult.categories,
-          detectionResult.matches.length,
-          text.length,
-          riskResult,
-          policyResult,
-          "allow_after_warning",
-        );
+        record("allow_after_warning");
         resolve({ allowed: true, action: "warn", result: policyResult });
       },
 
       onGoBack: () => {
-        const action: IncidentAction = finalAction === "block" ? "block" : "warn";
-        reportIncident(
-          toolId,
-          action,
-          detectionResult.categories,
-          detectionResult.severityScore,
-          policyResult.matchedPolicyIds,
-          riskResult,
-        );
-        storeReplayRecord(
-          toolId,
-          detectionResult.categories,
-          detectionResult.matches.length,
-          text.length,
-          riskResult,
-          policyResult,
-          action,
-        );
-        resolve({
-          allowed: false,
-          action: finalAction,
-          result: policyResult,
-        });
+        record(finalAction === "block" ? "block" : "warn");
+        resolve({ allowed: false, action: finalAction, result: policyResult });
       },
 
       onSendRedacted: (redactedText: string) => {
-        // Put the sanitised text into the input field, then let the adapter
-        // re-dispatch the send event via the resolved promise.
+        // Put the cleaned text into the input field, then let the adapter
+        // send it once this promise resolves.
         currentAdapter?.setInputText(redactedText);
-        reportIncident(
-          toolId,
-          "allow_after_warning",
-          detectionResult.categories,
-          detectionResult.severityScore,
-          policyResult.matchedPolicyIds,
-          riskResult,
-        );
-        storeReplayRecord(
-          toolId,
-          detectionResult.categories,
-          detectionResult.matches.length,
-          text.length,
-          riskResult,
-          policyResult,
-          "allow_after_warning",
-        );
+        record("allow_after_warning", true);
+        showToast(t("toast_clean_sent"));
         resolve({ allowed: true, action: finalAction, result: policyResult });
       },
     });
@@ -326,6 +278,7 @@ function reportIncident(
   severityScore: number,
   matchedPolicyIds: string[],
   riskResult?: RiskResult,
+  cleaned = false,
 ) {
   chrome.runtime.sendMessage({
     type: "INCIDENT",
@@ -338,6 +291,7 @@ function reportIncident(
       matchedPolicyIds,
       riskScore: riskResult?.score,
       riskLevel: riskResult?.level,
+      cleaned,
       timestamp: new Date().toISOString(),
       clientVersion: CLIENT_VERSION,
       browser: navigator.userAgent,
@@ -362,21 +316,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
-  // Handle risk assessment updates from the background
-  if (message.type === "RISK_UPDATED") {
-    const assessment: RiskAssessment = message.payload;
-    // Store assessment for later use if needed
-    // UI is handled by showRiskWarning which is called from attachFormProtection
-    return;
-  }
 });
 
-// Keep currentTheme in sync when the user toggles it in the popup
+// Follow the theme chosen in the popup
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes["theme"]) {
-    const newTheme = changes["theme"].newValue;
-    currentTheme = newTheme === "light" ? "light" : "dark";
-  }
+  if (area === "local" && changes["theme"]) setTheme(changes["theme"].newValue);
 });
 
 // Initialize when DOM is ready

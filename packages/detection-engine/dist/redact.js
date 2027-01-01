@@ -46,69 +46,89 @@ export function redactMatch(text, category) {
             return redactGeneric(text);
     }
 }
-/**
- * Replacement labels used in the sanitised output text.
- * These are shown to the user and sent in place of the sensitive value.
- */
+/** Default replacement labels, written into the cleaned text in square brackets. */
 const REDACT_LABELS = {
-    email: "[E-MAIL]",
-    phone: "[TELEFON]",
-    iban: "[IBAN]",
-    swift_bic: "[SWIFT/BIC]",
-    credit_card: "[KREDITKARTE]",
-    address: "[ADRESSE]",
-    customer_id: "[KUNDEN-ID]",
-    employee_id: "[MITARBEITER-ID]",
-    secret: "[GEHEIMNIS]",
-    hr_data: "[HR-DATEN]",
-    custom_keyword: "[GESPERRT]",
+    email: "email",
+    phone: "phone number",
+    iban: "IBAN",
+    swift_bic: "bank code",
+    credit_card: "card number",
+    address: "address",
+    customer_id: "customer ID",
+    employee_id: "employee ID",
+    secret: "secret",
+    hr_data: "HR data",
+    custom_keyword: "removed",
+};
+/** When two matches cover the same characters, the more serious category wins. */
+const CATEGORY_PRIORITY = {
+    secret: 10,
+    credit_card: 9,
+    iban: 8,
+    swift_bic: 8,
+    hr_data: 7,
+    email: 6,
+    phone: 5,
+    address: 4,
+    employee_id: 3,
+    customer_id: 2,
+    custom_keyword: 1,
 };
 /**
- * Builds a sanitised copy of `text` by replacing every detection match with
- * its category label (e.g. "[E-MAIL]").
+ * Splits `text` into plain pieces and detected details, in reading order.
  *
- * Replacements are applied right-to-left so earlier offsets stay valid.
- * Overlapping matches are resolved first (longer / higher-severity match wins)
- * so that structural false-positives — e.g. the phone regex matching digits
- * inside an IBAN — cannot corrupt the surrounding replacements.
+ * Overlapping matches are resolved first (the longer one wins, then the more
+ * serious category), so a phone pattern inside an IBAN cannot break the text.
+ *
+ * When a message holds several different values of one kind they are numbered
+ * ("[email 1]", "[email 2]"), and a repeated value keeps its number. The reader
+ * can still tell who is who without seeing any real value.
  */
-export function buildRedactedText(text, matches) {
-    const positioned = matches.filter((m) => m.start !== undefined && m.end !== undefined);
-    if (positioned.length === 0)
-        return text;
-    // Resolve overlaps: prefer longer span, break ties by category priority
-    const CATEGORY_PRIORITY = {
-        secret: 10,
-        credit_card: 9,
-        iban: 8,
-        swift_bic: 8,
-        hr_data: 7,
-        email: 6,
-        phone: 5,
-        address: 4,
-        employee_id: 3,
-        customer_id: 2,
-        custom_keyword: 1,
-    };
-    const byPriority = [...positioned].sort((a, b) => {
-        const spanDiff = b.end - b.start - (a.end - a.start);
-        if (spanDiff !== 0)
-            return spanDiff;
-        return (CATEGORY_PRIORITY[b.category] ?? 0) - (CATEGORY_PRIORITY[a.category] ?? 0);
-    });
-    const nonOverlapping = [];
+export function splitMatches(text, matches, labels = {}) {
+    const byPriority = matches
+        .filter((m) => m.start !== undefined && m.end !== undefined)
+        .sort((a, b) => b.end - b.start - (a.end - a.start) ||
+        (CATEGORY_PRIORITY[b.category] ?? 0) -
+            (CATEGORY_PRIORITY[a.category] ?? 0));
+    const kept = [];
     for (const m of byPriority) {
-        const overlaps = nonOverlapping.some((k) => m.start < k.end && m.end > k.start);
-        if (!overlaps)
-            nonOverlapping.push(m);
+        if (!kept.some((k) => m.start < k.end && m.end > k.start))
+            kept.push(m);
     }
-    // Sort descending by start — replace from end of string to preserve offsets
-    nonOverlapping.sort((a, b) => b.start - a.start);
-    let result = text;
-    for (const match of nonOverlapping) {
-        const label = REDACT_LABELS[match.category] ?? "[GESPERRT]";
-        result = result.slice(0, match.start) + label + result.slice(match.end);
+    kept.sort((a, b) => a.start - b.start);
+    const valuesByCategory = new Map();
+    for (const m of kept) {
+        const values = valuesByCategory.get(m.category) ?? [];
+        const value = text.slice(m.start, m.end).trim();
+        if (!values.includes(value))
+            values.push(value);
+        valuesByCategory.set(m.category, values);
     }
-    return result;
+    const segments = [];
+    let at = 0;
+    for (const m of kept) {
+        if (m.start > at)
+            segments.push({ text: text.slice(at, m.start) });
+        const value = text.slice(m.start, m.end);
+        const values = valuesByCategory.get(m.category);
+        const name = labels[m.category] ??
+            REDACT_LABELS[m.category] ??
+            REDACT_LABELS.custom_keyword;
+        const number = values.length > 1 ? ` ${values.indexOf(value.trim()) + 1}` : "";
+        segments.push({ text: value, match: m, label: `[${name}${number}]` });
+        at = m.end;
+    }
+    if (at < text.length)
+        segments.push({ text: text.slice(at) });
+    return segments;
+}
+/**
+ * Builds a cleaned copy of `text` in which every detected detail is replaced by
+ * its label. Pass `labels` to translate the wording.
+ */
+export function buildRedactedText(text, matches, labels) {
+    return splitMatches(text, matches, labels)
+        .map((segment) => segment.label ?? segment.text)
+        .join("");
 }
 //# sourceMappingURL=redact.js.map
