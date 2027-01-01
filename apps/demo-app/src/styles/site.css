@@ -1,10 +1,12 @@
 /* All pages except the documentation. One file, so that the next page needs no new one. */
 @import "./base.css";
 @import "./stage.css";
+@import "./site/values.css";
 @import "./site/deck.css";
 @import "./site/join.css";
 @import "./site/hero.css";
 @import "./site/why.css";
+@import "./site/reasons.css";
 @import "./site/how.css";
 @import "./site/replay.css";
 @import "./site/extension.css";
@@ -14,7 +16,7 @@
 
 /* ── Every part is one screen: its head and its content are seen together ── */
 
-main > :where(section:not(.deck, .join, .story)) {
+main > :where(section:not(.deck, .join, .story, .reasons)) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
@@ -23,7 +25,7 @@ main > :where(section:not(.deck, .join, .story)) {
   padding-block: clamp(40px, 7svh, 72px);
 }
 @media (min-width: 900px) {
-  main > :where(section:not(.deck, .join, .story)) {
+  main > :where(section:not(.deck, .join, .story, .reasons)) {
     min-height: var(--room);
     padding-block: clamp(16px, 3.4svh, 44px);
   }
@@ -240,7 +242,7 @@ main > .next {
   }
 }
 @media (max-width: 720px) {
-  main > :where(section:not(.deck, .join, .story)),
+  main > :where(section:not(.deck, .join, .story, .reasons)),
   main > .next {
     width: calc(100% - 32px);
   }

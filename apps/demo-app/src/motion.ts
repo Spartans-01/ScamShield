@@ -155,6 +155,27 @@ export function spread(from: HTMLElement, change: () => void): void {
     .finished.finally(() => root.classList.remove("spreading"));
 }
 
+/** How far a place lies between two others, from 0 to 1. */
+export const part = (at: number, from: number, to: number): number =>
+  Math.min(1, Math.max(0, (at - from) / (to - from)));
+/** The same way, with a gentle start and a gentle end. */
+export const soften = (at: number): number => at * at * (3 - 2 * at);
+
+/**
+ * Gives one element a value of its own, and touches it only when that value has
+ * changed. So a long movement costs no more than the few parts that really move.
+ */
+export function teller(
+  element: HTMLElement,
+  name: string,
+): (value: number) => void {
+  let before = "";
+  return (value) => {
+    const next = value.toFixed(4);
+    if (next !== before) element.style.setProperty(name, (before = next));
+  };
+}
+
 // ── Gliding: nothing follows the scroll or the pointer directly ─────────────
 
 /** How hard a value is pulled to its goal. Less pull means a calmer way there. */
@@ -322,6 +343,25 @@ export function followParts(links: HTMLAnchorElement[]): void {
   addEventListener("scroll", () => (waiting ||= requestAnimationFrame(mark)), {
     passive: true,
   });
+  mark();
+}
+
+/** Marks links for as long as the story between two parts of the page is told. */
+export function followStory(
+  links: Iterable<HTMLElement>,
+  first: HTMLElement,
+  after: HTMLElement,
+): void {
+  const mark = () => {
+    const middle = innerHeight / 2;
+    const told =
+      first.getBoundingClientRect().top < middle &&
+      after.getBoundingClientRect().top > middle;
+    for (const link of links)
+      if (told) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+  };
+  addEventListener("scroll", mark, { passive: true });
   mark();
 }
 

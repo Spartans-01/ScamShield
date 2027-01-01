@@ -3,7 +3,7 @@
  * The page moves the words past it, and everything that happens in the form
  * follows the page as well, forwards and backwards.
  */
-import { calm, pin } from "./motion";
+import { calm, part, pin, soften } from "./motion";
 import { el } from "./ui";
 
 /** What the form says about itself at each step. */
@@ -35,10 +35,6 @@ const REST = 0.5;
 const SLACK = 0.03;
 /** A soft pull, so that a turn of the wheel becomes one long movement. */
 const PULL = 30;
-
-const part = (at: number, from: number, to: number) =>
-  Math.min(1, Math.max(0, (at - from) / (to - from)));
-const soften = (at: number) => at * at * (3 - 2 * at);
 
 export function startStory(story: HTMLElement): void {
   const scene = el("scene");

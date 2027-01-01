@@ -3,7 +3,15 @@
  * Each card comes forward with its words, straightens up, and steps back behind
  * the next one. Where a card shows a screen twice, scrolling pulls the line across.
  */
-import { calm, pin, spring, turnToPointer } from "./motion";
+import {
+  calm,
+  part,
+  pin,
+  soften,
+  spring,
+  teller,
+  turnToPointer,
+} from "./motion";
 import { arrowKeys } from "./ui";
 
 /** Where the line rests: the warning is in full view, and a part of the old picture stays. */
@@ -27,10 +35,6 @@ const ARRIVES = 0.76;
 /** A chapter only changes a little after its border, so that it never flickers there. */
 const SLACK = 0.04;
 
-const part = (at: number, from: number, to: number) =>
-  Math.min(1, Math.max(0, (at - from) / (to - from)));
-const soften = (at: number) => at * at * (3 - 2 * at);
-
 /** Turned away at the change from one chapter to the next, and straight between them. */
 function leanAt(at: number, { straight, away }: Pace): number {
   const chapter = Math.floor(at);
@@ -48,6 +52,14 @@ export function startDeck(deck: HTMLElement): void {
   const cards = all(".card");
   const lines = cards.map((card) => card.querySelector("input"));
   const last = tabs.length - 1;
+  const stack = deck.querySelector<HTMLElement>(".deck-lean")!;
+  const sway = teller(stack, "--sway");
+  const done = teller(
+    deck.querySelector<HTMLElement>(".deck-way i")!,
+    "--done",
+  );
+  const nears = cards.map((card) => teller(card, "--near"));
+  const places = cards.map((card) => teller(card, "--at"));
   const pace = lines.some(Boolean) ? LINE_PACE : PACE;
 
   let shown = -1;
@@ -78,7 +90,7 @@ export function startDeck(deck: HTMLElement): void {
       if (!line) continue;
       const at = part(lineOf(i) + (i === shown ? pulled : 0), 0, 1);
       line.value = String(at);
-      cards[i]!.style.setProperty("--at", at.toFixed(4));
+      places[i]!(at);
     }
   };
   const pull = spring((to) => {
@@ -100,14 +112,13 @@ export function startDeck(deck: HTMLElement): void {
     if (aim === null && (at > shown + 1 + SLACK || at < shown - SLACK))
       show(Math.min(last, Math.floor(at)));
 
-    deck.style.setProperty("--lean", leanAt(at, pace).toFixed(4));
-    deck.style.setProperty("--done", (at / tabs.length).toFixed(4));
-    for (const [i, card] of cards.entries()) {
-      const near = soften(part(0.8 - Math.abs(at - i - 0.5), 0, 0.8));
-      card.style.setProperty("--near", near.toFixed(4));
-    }
+    sway(leanAt(at, pace));
+    done(at / tabs.length);
+    for (const [i, near] of nears.entries())
+      near(soften(part(0.8 - Math.abs(at - i - 0.5), 0, 0.8)));
     draw();
   };
+  show(0);
   const go = pin(deck, tabs.length, follow, pace.pull);
 
   for (const [i, tab] of tabs.entries())
@@ -122,7 +133,15 @@ export function startDeck(deck: HTMLElement): void {
   addEventListener("scroll", () => pulled && pull(0), { passive: true });
 
   arrowKeys(list);
-  turnToPointer(deck.querySelector<HTMLElement>(".deck-lean")!);
-  // The other pictures are ready before they are asked for
-  for (const picture of deck.querySelectorAll("img")) picture.loading = "eager";
+  turnToPointer(stack);
+  // All pictures are ready before they are asked for, but not before the page needs them
+  new IntersectionObserver(
+    ([entry], watcher) => {
+      if (!entry!.isIntersecting) return;
+      watcher.disconnect();
+      for (const picture of deck.querySelectorAll("img"))
+        picture.loading = "eager";
+    },
+    { rootMargin: "200% 0px" },
+  ).observe(deck);
 }

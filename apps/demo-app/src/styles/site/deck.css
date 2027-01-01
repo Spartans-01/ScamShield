@@ -8,7 +8,6 @@
 }
 
 .deck {
-  --lean: -1;
   /* How far the stack turns away between two chapters */
   --swing: 1;
   /* How much of the page is scrolled for each chapter */
@@ -157,16 +156,16 @@
   transform-style: preserve-3d;
   transform: rotateX(
       calc(
-        (2 + var(--swing) * max(var(--lean), -1 * var(--lean)) * 7) * 1deg +
+        (2 + var(--swing) * max(var(--sway), -1 * var(--sway)) * 7) * 1deg +
           var(--turn-y, 0) * -5deg
       )
     )
     rotateY(
       calc(
-        (var(--swing) * var(--lean) * 13 - 3) * 1deg + var(--turn-x, 0) * 7deg
+        (var(--swing) * var(--sway) * 13 - 3) * 1deg + var(--turn-x, 0) * 7deg
       )
     )
-    rotateZ(calc(var(--swing) * var(--lean) * 3.2deg));
+    rotateZ(calc(var(--swing) * var(--sway) * 3.2deg));
 }
 .card {
   --far: max(var(--off), -1 * var(--off));

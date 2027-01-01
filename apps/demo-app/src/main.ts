@@ -1,5 +1,5 @@
 /** Every page except the documentation. Larger parts are only loaded where they are used. */
-import { startPage, startTabs } from "./common";
+import { startPage } from "./common";
 import { startEyes } from "./eyes";
 import {
   calm,
@@ -23,7 +23,8 @@ if (!calm.matches)
 
 const has = (id: string) => document.getElementById(id) !== null;
 const reasons = document.getElementById("reasons");
-if (reasons) startTabs(reasons.querySelector<HTMLElement>("[role=tablist]")!);
+if (reasons)
+  void import("./reasons").then((part) => part.startReasons(reasons));
 
 if (has("stage")) void import("./stage").then((part) => part.startStage());
 for (const deck of document.querySelectorAll<HTMLElement>(".deck"))

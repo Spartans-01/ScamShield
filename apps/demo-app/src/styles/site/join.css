@@ -1,7 +1,6 @@
 /* Statements that are told while the page scrolls, and the parts that become one shield */
 
 .join {
-  --joined: 0;
   /* A long way, so that there is time for every sentence */
   height: calc(var(--room) + 380svh);
   overflow: clip;
@@ -30,23 +29,19 @@
   align-content: center;
 }
 .join--alone .beats {
-  font-size: clamp(31px, min(5.1vw, 10svh), 88px);
+  font-size: clamp(31px, min(4.6vw, 10svh), 70px);
 }
 
 /* ── The words ── */
 
 .beats {
-  /* The first sentence stands in the middle, and makes room for the others */
-  --room-made: clamp(0, (var(--joined) - 0.08) / 0.52, 1);
-  --below: calc(
-    1 - var(--room-made) * var(--room-made) * (3 - 2 * var(--room-made))
-  );
   position: relative;
   z-index: 1;
   font-size: clamp(31px, min(4.35vw, 8.5svh), 80px);
   font-weight: 600;
   line-height: 1.03;
   letter-spacing: -0.052em;
+  /* The first sentence stands in the middle, and makes room for the others */
   transform: translateY(calc(var(--below) * var(--shift, 34%)));
 }
 .beat {
@@ -57,14 +52,9 @@
 }
 /* What is said steps back for what comes next */
 .beat:first-child {
-  color: color-mix(
-    in srgb,
-    var(--ink-3) calc(clamp(0, (var(--joined) - 0.1) * 4, 1) * 100%),
-    var(--ink)
-  );
+  color: color-mix(in srgb, var(--ink-3) calc(var(--said) * 100%), var(--ink));
 }
 .beat + .beat .word > span {
-  --come: clamp(0, (var(--joined) - var(--when)) / 0.13, 1);
   --away: calc((1 - var(--come)) * (1 - var(--come)));
   transform: translateY(calc(var(--away) * 112%))
     rotate(calc(var(--away) * 8deg));
@@ -85,7 +75,7 @@
   width: 100vw;
   height: 3px;
   background: var(--accent-solid);
-  transform: scaleX(clamp(0, (var(--joined) - 0.88) / 0.12, 1));
+  transform: scaleX(var(--through));
   transform-origin: 0 50%;
 }
 
@@ -103,11 +93,6 @@
   aspect-ratio: 17.8 / 20.9;
 }
 .part {
-  /* One part after the other sets off, and each one arrives gently */
-  --on-its-way: clamp(0, (var(--joined) - 0.06 - var(--i) * 0.04) / 0.42, 1);
-  --in: calc(
-    var(--on-its-way) * var(--on-its-way) * (3 - 2 * var(--on-its-way))
-  );
   --loose: calc(1 - var(--in));
   /* On its last steps it takes the colour of the shield */
   --green: clamp(0, (var(--in) - 0.74) * 5, 1);
@@ -136,7 +121,6 @@
   line-height: 1.2;
   text-align: center;
   opacity: calc(1 - var(--green));
-  transition: opacity 0.25s;
 }
 .part-face .icon {
   color: var(--accent);
@@ -148,7 +132,7 @@
   inset: 0;
   background: var(--accent-solid);
   mask: var(--shape) 0 0 / 100% 100%;
-  opacity: clamp(0, (var(--joined) - 0.79) * 40, 1);
+  opacity: clamp(0, var(--whole) * 4, 1);
 }
 /* Its place in the shield */
 .part-slice {
@@ -176,7 +160,7 @@
   width: 28%;
   border-radius: 99px;
   background: var(--eyes, var(--on-accent));
-  transform: scaleY(clamp(0, (var(--joined) - 0.81) * 14, 1));
+  transform: scaleY(clamp(0, (var(--whole) - 0.2) * 1.4, 1));
 }
 /* Every part keeps its name, for those who look closer */
 @media (hover: hover) {
@@ -185,6 +169,7 @@
   }
   .part:hover .part-face {
     opacity: 1;
+    transition: opacity 0.25s;
   }
 }
 @keyframes float {

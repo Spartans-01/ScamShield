@@ -1,0 +1,93 @@
+/*
+ * Values that follow the page. As registered numbers the browser works each one
+ * out only once, which keeps the long scroll movements light.
+ */
+
+/* Used by the element that gets them, and not handed on to what lies in it */
+@property --sway {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: -1;
+}
+@property --place {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --below {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --done {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* Used further inside as well */
+@property --fill {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --thread {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --said {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --through {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --whole {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --come {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --away {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --in {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --loose {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --green {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --go {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --asked {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --hit {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}

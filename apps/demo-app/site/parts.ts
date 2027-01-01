@@ -2,6 +2,7 @@
 import { guard, icon, type IconName } from "../src/ui";
 import { PEOPLE } from "../src/attacks";
 import { doorways, features } from "./decks";
+import { reasons } from "./reasons";
 import { story } from "./story";
 import { API } from "./docs/api";
 import { code } from "./docs/write";
@@ -99,114 +100,9 @@ const factsOf = (facts: Fact[]) =>
   `<ul class="facts facts--${facts.length}">${facts
     .map(
       ({ before = "", number, after, text, source: [name, href] }) =>
-        `<li data-arrive><strong>${before}<span data-count="${number}">${number}</span>${after}</strong><p>${text}</p><a href="${href}" target="_blank" rel="noopener">${name}</a></li>`,
+        `<li data-arrive><strong>${before}<span data-count="${number}">${number}</span>${after.length > 1 ? `<small>${after}</small>` : after}</strong><p>${text}</p><a href="${href}" target="_blank" rel="noopener">${name}</a></li>`,
     )
     .join("")}</ul>`;
-
-/** What goes wrong in real life, and the part of ScamShield that stands there. */
-type Reason = [
-  icon: IconName,
-  problem: string,
-  answer: string,
-  text: string,
-  href: string,
-];
-const REASONS: [icon: IconName, where: string, reasons: Reason[]][] = [
-  [
-    "mail",
-    "Email and links",
-    [
-      [
-        "mail",
-        "“The email had the name of my bank.”",
-        "Red flag in the inbox",
-        "You see the false sender before you open anything.",
-        "/extension",
-      ],
-      [
-        "link",
-        "“It said parcel service, so I clicked.”",
-        "Link check",
-        "The click waits, and you see where it really leads.",
-        "/extension",
-      ],
-      [
-        "mask",
-        "“The page looked exactly like the real one.”",
-        "Scam page check",
-        "Pressure together with a request for a card and PIN gives it away.",
-        "/docs/guides/scam-pages",
-      ],
-    ],
-  ],
-  [
-    "clock",
-    "A busy day",
-    [
-      [
-        "sparkle",
-        "“Nobody told me what I may paste into AI.”",
-        "Message check",
-        "Card numbers, passwords and keys light up before you send.",
-        "/how-it-works",
-      ],
-      [
-        "clock",
-        "“I still need that answer before noon.”",
-        "One-click clean",
-        "Private details become plain words, and the question still works.",
-        "/how-it-works",
-      ],
-      [
-        "replay",
-        "“I click warnings away. Everyone does.”",
-        "Attack Replay",
-        "It shows where the click would have led, so the lesson stays.",
-        "/attack-replay",
-      ],
-    ],
-  ],
-  [
-    "people",
-    "In a company",
-    [
-      [
-        "card",
-        "“Customers keep sending us their card numbers.”",
-        "SDK in your website",
-        "The form stops them in the browser, so there is nothing to steal.",
-        "/sdk",
-      ],
-      [
-        "people",
-        "“It was one of our own people.”",
-        "SDK in your company system",
-        "A guard at every exit, for honest mistakes and for bad intent.",
-        "/sdk",
-      ],
-      [
-        "flag",
-        "“Our secrets are not card numbers.”",
-        "Rules of your own",
-        "Project names, order numbers or price lists can be protected too.",
-        "/docs/guides/own-rules",
-      ],
-    ],
-  ],
-];
-
-const reasons = `<div class="reasons" id="reasons"><div class="scenes" role="tablist" aria-label="Where it happens">${REASONS.map(
-  ([name, where], i) =>
-    `<button role="tab" id="where-${i}" aria-controls="reasons-${i}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ""}>${icon(name, 16)}${where}</button>`,
-).join("")}</div>${REASONS.map(
-  ([, , rows], i) =>
-    `<ol class="pairs" role="tabpanel" id="reasons-${i}" aria-labelledby="where-${i}"${i ? " hidden" : ""}>${rows
-      .map(
-        ([name, problem, answer, text, href]) =>
-          `<li data-arrive><p>${problem}</p><span class="pair-mark">${icon(name, 22)}</span><a href="${href}"><b>${answer}</b><span>${text}</span></a></li>`,
-      )
-      .join("")}</ol>`,
-).join("")}</div>`;
 
 /** The same nine parts, loose at first: where each one floats before it finds its place. */
 const LOOSE: [
@@ -234,7 +130,10 @@ const shield = `<div class="shield" aria-hidden="true">${LOOSE.map(
 
 // ── Statements that are told while the page scrolls ─────────────────────────
 
-/** One sentence, and between which points of the way its words come up. */
+/**
+ * One sentence, and between which points of the way its words come up.
+ * Words with a fixed space between them come up together.
+ */
 interface Beat {
   text: string;
   from: number;
@@ -248,7 +147,7 @@ const told = (beats: Beat[]) =>
       return `<span class="beat" aria-hidden="true">${words
         .map((word, i) => {
           const when = from + ((to - from) * i) / (words.length - 1);
-          return `<span class="word" style="--i: ${i}; --when: ${when.toFixed(3)}"><span>${word}</span></span>`;
+          return `<span class="word" style="--i: ${i}" data-when="${when.toFixed(3)}"><span>${word}</span></span>`;
         })
         .join(" ")}</span>`;
     })
@@ -256,12 +155,9 @@ const told = (beats: Beat[]) =>
 
 const danger = told([
   { text: "Companies lock their systems.", from: 0, to: 0 },
-  {
-    text: "So attackers go after the people. One friendly email can let ransomware in.",
-    from: 0.1,
-    to: 0.58,
-  },
-  { text: "One person. One bad second.", from: 0.7, to: 0.84 },
+  { text: "So attackers go after the people.", from: 0.08, to: 0.24 },
+  { text: "One friendly email can let ransomware in.", from: 0.34, to: 0.56 },
+  { text: "One\u00a0person. One\u00a0bad\u00a0second.", from: 0.68, to: 0.8 },
 ]);
 
 const promise = told([
