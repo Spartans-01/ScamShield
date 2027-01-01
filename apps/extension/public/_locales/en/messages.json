@@ -21,7 +21,7 @@
     "message": "Every message is checked before it is sent."
   },
   "hero_on_sub_mail": {
-    "message": "Emails and links are checked as you open them."
+    "message": "Emails and links are checked before you open them."
   },
   "hero_ready": {
     "message": "Ready to protect you"
@@ -320,6 +320,12 @@
   "dialog_warn_title": {
     "message": "Check this before you send"
   },
+  "dialog_sub_mail_one": {
+    "message": "1 private detail. Nothing has been sent yet."
+  },
+  "dialog_sub_mail_many": {
+    "message": "$1 private details. Nothing has been sent yet."
+  },
   "dialog_sub_one": {
     "message": "1 private detail. $1 has not seen it."
   },
@@ -451,6 +457,9 @@
   },
   "checked_mail": {
     "message": "Protected by ScamShield"
+  },
+  "list_flag": {
+    "message": "Looks like a scam"
   },
   "sig_brand": {
     "message": "Uses the name $1"

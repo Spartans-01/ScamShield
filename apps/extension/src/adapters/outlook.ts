@@ -1,7 +1,7 @@
 /**
  * ScamShield — Outlook Adapter
  *
- * Provides two layers of protection across Outlook web clients:
+ * Provides three layers of protection across Outlook web clients:
  *  - outlook.live.com
  *  - outlook.office.com
  *  - outlook.office365.com
@@ -14,6 +14,9 @@
  *    suspicious links. Shows a full-screen modal when risk is detected,
  *    requiring the user to acknowledge before reading. Intercepts clicks
  *    on suspicious links with a confirmation modal.
+ *
+ * 3. Inbox list (mail-list)
+ *    Emails that look like a scam carry a flag before anyone opens them.
  */
 
 import { BaseAdapter } from "./base";
@@ -25,6 +28,7 @@ import {
   openCheckedLink,
   type MailContent,
 } from "./mail-scan";
+import { watchMailList, type MailRow } from "./mail-list";
 
 // ── Email content extraction ──────────────────────────────────────────────────
 
@@ -75,6 +79,27 @@ function extractOutlookEmailContent(): MailContent | null {
   return { subject, body, links, senderDomain };
 }
 
+/** The emails of the inbox list. Outlook keeps the address in the title of the sender. */
+function readRows(): MailRow[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>('[role="option"]'),
+  ).flatMap((element) => {
+    const from = element.querySelector<HTMLElement>('[title*="@"]');
+    const sender = from?.innerText.trim();
+    if (!from || !sender) return [];
+    // The subject is the line below the sender
+    const lines = element.innerText.split("\n").map((line) => line.trim());
+    const below = lines.slice(lines.indexOf(sender) + 1);
+    return {
+      element,
+      before: from,
+      sender,
+      senderDomain: domainOf(from.title),
+      subject: below.find((line) => line.length > 0) ?? "",
+    };
+  });
+}
+
 // ── Adapter ───────────────────────────────────────────────────────────────────
 
 export class OutlookAdapter extends BaseAdapter {
@@ -85,6 +110,7 @@ export class OutlookAdapter extends BaseAdapter {
 
   private readingObserver: MutationObserver | null = null;
   private linkHandler: ((e: MouseEvent) => void) | null = null;
+  private stopList: (() => void) | null = null;
   /** Fingerprint of the last scanned email — prevents re-scanning the same email when Outlook reuses DOM elements during SPA navigation. */
   private lastScannedFingerprint: string | null = null;
   /** Debounce timer for the MutationObserver. */
@@ -153,6 +179,7 @@ export class OutlookAdapter extends BaseAdapter {
     }
 
     this.startReadingScanner();
+    if (window === window.top) this.stopList = watchMailList(readRows);
     this.installLinkInterceptor();
   }
 
@@ -162,6 +189,8 @@ export class OutlookAdapter extends BaseAdapter {
     this.scanTimer = null;
     this.readingObserver?.disconnect();
     this.readingObserver = null;
+    this.stopList?.();
+    this.stopList = null;
     if (this.linkHandler) {
       document.removeEventListener("click", this.linkHandler, { capture: true });
       this.linkHandler = null;

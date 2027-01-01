@@ -17,8 +17,13 @@
   display: none !important;
 }
 
+/* A popup can be 600px high at most, so the middle scrolls and the rest stays in view. */
 body {
+  display: flex;
+  flex-direction: column;
   width: 360px;
+  max-height: 600px;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
   font: 400 13.5px/1.45 var(--font);
@@ -92,17 +97,17 @@ h2 {
 .hero {
   display: grid;
   justify-items: center;
-  padding: 4px 20px 18px;
+  padding: 2px 20px 16px;
   text-align: center;
 }
 .hero-guard {
   position: relative;
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
-  margin-bottom: 10px;
-  border-radius: 23px;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 9px;
+  border-radius: 20px;
   background: var(--green-soft);
 }
 .hero-guard .guard-eyes {
@@ -190,7 +195,13 @@ h1 {
 }
 
 main {
-  padding: 14px 16px 4px;
+  min-height: 0;
+  margin-top: 14px;
+  padding: 0 6px 6px 16px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
 }
 .panel {
   display: grid;

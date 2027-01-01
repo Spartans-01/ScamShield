@@ -122,7 +122,7 @@ function linkSignals(url: string): Signal[] {
 }
 
 /** Short names are initials: "fnb" is written FNB, "paypal" is written Paypal. */
-function brandName(brand: string): string {
+export function brandName(brand: string): string {
   return brand.length <= 4
     ? brand.toUpperCase()
     : brand[0].toUpperCase() + brand.slice(1);

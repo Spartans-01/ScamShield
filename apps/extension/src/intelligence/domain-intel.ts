@@ -5,6 +5,7 @@
  */
 
 import { PROXY_BASE_URL } from "../config";
+import { hasRiskyEnding, swapsLetters } from "./endings";
 
 export interface DomainIntelligence {
   domain: string;
@@ -21,16 +22,6 @@ export interface DomainIntelligence {
   structuralRiskScore: number; // 0-100 based on structure alone
   fetchError: string | null;
 }
-
-// TLDs commonly abused for phishing
-const SUSPICIOUS_TLDS = new Set([
-  ".xyz", ".top", ".click", ".loan", ".work", ".date", ".bid",
-  ".win", ".download", ".stream", ".gq", ".cf", ".ml", ".ga", ".tk",
-  ".buzz", ".icu", ".vip", ".cyou", ".bar", ".monster",
-]);
-
-// Homoglyph patterns
-const HOMOGLYPH_PATTERN = /[0o](?=.*[a-z])|[1il](?=.*[a-z])|rn(?=.*[a-z])/i;
 
 export async function fetchDomainIntelligence(hostname: string): Promise<DomainIntelligence> {
   const base: DomainIntelligence = {
@@ -53,9 +44,9 @@ export async function fetchDomainIntelligence(hostname: string): Promise<DomainI
   base.isIPAddress = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
 
   const parts = hostname.split(".");
-  base.isSuspiciousTLD = SUSPICIOUS_TLDS.has("." + parts[parts.length - 1]);
+  base.isSuspiciousTLD = hasRiskyEnding(hostname);
   base.hasExcessiveSubdomains = parts.length > 4;
-  base.hasHomoglyphs = HOMOGLYPH_PATTERN.test(hostname);
+  base.hasHomoglyphs = swapsLetters(hostname);
 
   // --- Fetch WHOIS data from proxy ---
   try {
@@ -107,9 +98,9 @@ export function quickDomainRisk(hostname: string): number {
   const parts = hostname.split(".");
 
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) score += 40;
-  if (SUSPICIOUS_TLDS.has("." + parts[parts.length - 1])) score += 20;
+  if (hasRiskyEnding(hostname)) score += 20;
   if (parts.length > 4) score += 15;
-  if (HOMOGLYPH_PATTERN.test(hostname)) score += 25;
+  if (swapsLetters(hostname)) score += 25;
 
   return Math.min(score, 100);
 }

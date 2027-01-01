@@ -79,13 +79,18 @@ export function showOverlay(options: OverlayOptions): void {
   const cleanText = segments.map((s) => s.label ?? s.text).join("");
   const canClean = segments.some((s) => s.match);
 
+  // An email is written in the mail app itself, so only the sending counts there.
+  const inMail = options.toolId === "gmail" || options.toolId === "outlook";
+  const count = String(found.length);
+  const one = inMail ? t("dialog_sub_mail_one") : t("dialog_sub_one", [tool]);
+  const many = inMail
+    ? t("dialog_sub_mail_many", [count])
+    : t("dialog_sub_many", [count, tool]);
+
   const verdict: Head = {
     tone: stopped ? "stop" : "warn",
     title: t(stopped ? "dialog_stop_title" : "dialog_warn_title"),
-    subtitle:
-      found.length === 1
-        ? t("dialog_sub_one", [tool])
-        : t("dialog_sub_many", [String(found.length), tool]),
+    subtitle: found.length === 1 ? one : many,
     score: options.riskScore,
   };
   const cleaned: Head = {

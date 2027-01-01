@@ -23,7 +23,7 @@
 
 export { classifyActionRisk } from "./classifier";
 export { analyzeDomain } from "./domain-analysis";
-export { detectUrgencySignals, detectBrandImpersonation, isKnownSafeDestination } from "./signals";
+export { detectUrgencySignals, detectBrandImpersonation, isKnownSafeDestination, KNOWN_BRANDS } from "./signals";
 export { queryMLService, mergeWithMLResult } from "./ml-client";
 export type { MLServiceResponse } from "./ml-client";
 export type { DomainRiskSignals } from "./domain-analysis";

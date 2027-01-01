@@ -22,6 +22,11 @@ export function detectUrgencySignals(title, text) {
     return URGENCY_PHRASES.filter((phrase) => combined.includes(phrase.toLowerCase()));
 }
 const BRAND_DIRECTORY = brandDirectory;
+/** Whole words only: "purchase" is not the bank Chase, and "groups" is not the parcel service UPS. */
+function mentions(text, keyword) {
+    const word = keyword.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^a-z0-9])${word}(?![a-z0-9])`).test(text);
+}
 /**
  * Checks whether the page text/title mentions a known brand but the current
  * hostname is NOT one of that brand's official domains.
@@ -36,7 +41,7 @@ export function detectBrandImpersonation(pageText, pageTitle, currentHostname) {
         if (isOfficialDomain)
             continue;
         // Check if any brand keyword appears prominently in the page content
-        const mentioned = entry.keywords.some((kw) => combined.includes(kw.toLowerCase()));
+        const mentioned = entry.keywords.some((kw) => mentions(combined, kw));
         if (mentioned)
             return brandName;
     }

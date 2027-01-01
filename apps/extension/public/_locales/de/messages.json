@@ -21,7 +21,7 @@
     "message": "Jede Nachricht wird vor dem Senden geprüft."
   },
   "hero_on_sub_mail": {
-    "message": "E-Mails und Links werden beim Öffnen geprüft."
+    "message": "E-Mails und Links werden vor dem Öffnen geprüft."
   },
   "hero_ready": {
     "message": "Bereit, dich zu schützen"
@@ -320,6 +320,12 @@
   "dialog_warn_title": {
     "message": "Vor dem Senden kurz prüfen"
   },
+  "dialog_sub_mail_one": {
+    "message": "1 private Angabe. Es wurde noch nichts gesendet."
+  },
+  "dialog_sub_mail_many": {
+    "message": "$1 private Angaben. Es wurde noch nichts gesendet."
+  },
   "dialog_sub_one": {
     "message": "1 private Angabe. $1 hat sie nicht gesehen."
   },
@@ -451,6 +457,9 @@
   },
   "checked_mail": {
     "message": "Geschützt von ScamShield"
+  },
+  "list_flag": {
+    "message": "Vermutlich Betrug"
   },
   "sig_brand": {
     "message": "Nutzt den Namen $1"
