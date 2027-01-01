@@ -11,8 +11,8 @@ interface Head {
   path: string;
 }
 
-/** Runs before the first paint, so the page never flashes in the other theme. */
-const THEME = `document.documentElement.dataset.theme = localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");`;
+/** Dark, until somebody chooses light. Runs before the first paint, so the page never flashes. */
+const THEME = `document.documentElement.dataset.theme = localStorage.getItem("theme") ?? "dark";`;
 
 export const head = ({ title, description, path }: Head): string => `
     <meta charset="UTF-8" />
@@ -30,9 +30,8 @@ export const head = ({ title, description, path }: Head): string => `
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="One click can cost a company. Not on our watch. ScamShield stops a message in ChatGPT." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>${THEME}</script>
     <link rel="preload" href="/src/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />

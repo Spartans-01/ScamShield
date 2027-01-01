@@ -5,20 +5,23 @@ import { arrowKeys, el, icon } from "./ui";
 
 const root = document.documentElement;
 
-/** Follows the device until it is switched by hand. */
+/** The bar of a phone browser takes the colour of the page. */
+const colourBar = () => {
+  document.querySelector<HTMLMetaElement>('[name="theme-color"]')!.content =
+    root.dataset.theme === "light" ? "#ffffff" : "#050505";
+};
+
+/** Dark from the start. A choice made by hand is kept for the next visit. */
 function startTheme(): void {
+  colourBar();
   el("theme").addEventListener("click", () => {
     const next = root.dataset.theme === "light" ? "dark" : "light";
     localStorage.setItem("theme", next);
-    spread(el("theme"), () => (root.dataset.theme = next));
+    spread(el("theme"), () => {
+      root.dataset.theme = next;
+      colourBar();
+    });
   });
-  matchMedia("(prefers-color-scheme: light)").addEventListener(
-    "change",
-    (e) => {
-      if (!localStorage.getItem("theme"))
-        root.dataset.theme = e.matches ? "light" : "dark";
-    },
-  );
 }
 
 /** Shows for a moment that something was copied. */
